@@ -30,7 +30,8 @@ Yazılım tarafı bitti ve canlıda çalışıyor. Kalan işler: ekip arkadaşla
 - [x] Kurallar: 10 dk spam koruması, 24 saat eskime, 48 saat kritik, 2+ kişi bildirirse öncelikli arıza
 - [x] Güvenlik: şifreler PBKDF2 ile saklanıyor, JWT ile giriş, XSS koruması, belediye hesabı web'den açılamıyor
 - [x] QR etiketi üretimi (panelden PNG olarak indirilebiliyor)
-- [x] 25 otomatik test, hepsi geçiyor
+- [x] 36 otomatik test, hepsi geçiyor
+- [x] Tanıtım sayfası, gönüllü kayıt/giriş ve bildirim geçmişi, arızaya fotoğraf ekleme, panelden kap kaldırma
 
 ### Altyapı ve proje yönetimi
 
@@ -79,25 +80,25 @@ Yazılım tarafı bitti ve canlıda çalışıyor. Kalan işler: ekip arkadaşla
 
 ## Ekip arkadaşlarının yapacakları
 
-Her görevin adım adım açıklaması Jira'da yazılı. Herkes kendi dalında çalışıp commit mesajına görev numarasını yazacak, pull request açacak; Mısra inceleyip birleştirecek.
+Her görevin adım adım açıklaması Jira'da yazılı. PK-25…PK-28'i Mısra tamamladı ve Jira'da kendisine atadı; ekip arkadaşları bu kısımları inceleyip isterse geliştirir (kendi dallarında, kendi commit'leriyle). Herkes kendi dalında çalışıp commit mesajına görev numarasını yazacak, pull request açacak; Mısra inceleyip birleştirecek.
 
 ### Uğur (backend)
 
 - [ ] Kendi alanındaki kodu oku ve sunumda anlatabilecek hale gel: `backend/routers/kap.py`, `routers/panel.py`, `auth.py`, `durum.py`
-- [ ] **PK-25** Arıza bildirimine fotoğraf yükleme servisi
-- [ ] **PK-26** Giriş yapmış gönüllünün bildirimlerini hesabına kaydetme ve geçmiş servisi
+- [x] **PK-25** Arıza bildirimine fotoğraf yükleme servisi *(Mısra tamamladı)*
+- [x] **PK-26** Giriş yapmış gönüllünün bildirimlerini hesabına kaydetme ve geçmiş servisi *(Mısra tamamladı)*
 
 ### Esmanur (frontend)
 
 - [ ] Kendi taslaklarının (harita, yönetici paneli, bildirim sayfası) API'ye nasıl bağlandığını incele: `frontend/harita.html`, `panel.html`, `js/panel.js`, `js/kap.js`, `js/ortak.js`
-- [ ] **PK-27** Sitenin tanıtım (giriş) sayfası
-- [ ] **PK-28** Gönüllü kayıt/giriş ekranı ve QR sayfasına fotoğraf seçme (PK-25 ve PK-26 ile birlikte)
+- [x] **PK-27** Sitenin tanıtım (giriş) sayfası *(Mısra tamamladı)*
+- [x] **PK-28** Gönüllü kayıt/giriş ekranı ve QR sayfasına fotoğraf seçme *(Mısra tamamladı)*
 
 ### Nihal (veritabanı)
 
 - [ ] Şemayı ve örnek veriyi incele: `db/schema.sql`, `db/ornek_veri.sql`, `backend/models.py`, `backend/baslangic.py`, `scripts/qr_uret.py`
-- [ ] **PK-29** Gerçek kap konumlarını panelden gir, deneme verisini kaldır
-- [ ] **PK-30** Veritabanı yedekleme ve 30 günlük yenileme planı
+- [ ] **PK-29** Gerçek kap konumlarını panelden gir, deneme verisini kaldır *(panelde Kaldır butonu ve `db/deneme_kaplarini_kaldir.sql` hazır; sahada konumların girilmesi ve Render'da `ORNEK_VERI=false` kaldı)*
+- [ ] **PK-30** Veritabanı yedekleme ve 30 günlük yenileme planı *(rehber `db/YEDEKLEME.md` hazır; ilk yedeğin alınması kaldı)*
 - [ ] **PK-23** QR etiketlerini bas, kaplara yerleştir, sahada test et
 
 ### Başlarken (herkes)
