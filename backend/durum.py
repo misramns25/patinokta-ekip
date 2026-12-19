@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from models import Bildirim, Kap, simdi_utc
 
 ESKIME_SURESI = timedelta(hours=24)   # 24 saatten eski "dolu" bilgisi güvenilmez
-KRITIK_SURESI = timedelta(hours=48)   # 48 saattir hiç bildirim yoksa kap kritik
+KRITIK_SURESI = timedelta(hours=48)   # son bildirim 48 saatten eskiyse kap kritik
 DOLULUK_TURLERI = ("bos", "dolu", "dolduruldu")
 ARIZA_TURLERI = ("kirik", "kirli")
 
@@ -74,5 +74,6 @@ def kap_durumu(db: Session, kap: Kap) -> KapDurumu:
         son_doldurulma=son_doldurma.tarih if son_doldurma else None,
         son_bildirim=son_tarih,
         acik_arizalar=arizalar,
-        kritik=son_tarih is None or simdi - son_tarih > KRITIK_SURESI,
+        # Hiç bildirimi olmayan (yeni takılmış) kap kritik değil, "bilinmiyor" görünür
+        kritik=son_tarih is not None and simdi - son_tarih > KRITIK_SURESI,
     )

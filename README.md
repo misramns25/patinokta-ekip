@@ -203,7 +203,7 @@ Kabın anlık durumu ayrı bir sütunda tutulmaz; `backend/durum.py` bildirimler
 
 - Aynı cihaz aynı kaba 10 dakikada en fazla 1 bildirim yapabilir (cihaz, IP'nin SHA-256 özetiyle tanınır; ham IP saklanmaz).
 - "Dolu" veya "Ben doldurdum" bilgisi 24 saatten eskiyse kap "bilinmiyor" görünür.
-- 48 saattir hiç bildirim almayan kap **kritik** sayılır.
+- Son bildirimi 48 saatten eski olan kap **kritik** sayılır; hiç bildirimi olmayan yeni kap "bilinmiyor" (gri) görünür.
 - Haritadaki renk önceliği: kritik › kırık/kirli › boş › dolu › bilinmiyor.
 - Aynı kap ve arıza türü için 2 farklı cihazdan bildirim gelirse panelde öncelikli (kırmızı satır) görünür.
 - Belediye hesabı web'den açılamaz; `scripts/yonetici_olustur.py` ile oluşturulur.

@@ -219,3 +219,8 @@ def test_sayfalar_aciliyor(yol, icerik):
     r = istemci().get(yol)
     assert r.status_code == 200
     assert icerik in r.text
+
+
+def test_hic_bildirimi_olmayan_kap_kritik_degil_bilinmiyor():
+    kap = next(k for k in istemci().get("/api/kaplar").json() if k["kod"] == "HB-001")
+    assert kap["durum"] == "bilinmiyor"

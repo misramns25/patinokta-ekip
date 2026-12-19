@@ -4,7 +4,7 @@ const DURUMLAR = {
   dolu:       { renk: "#2f9e6b", etiket: "Dolu" },
   bos:        { renk: "#e8a317", etiket: "Boş" },
   ariza:      { renk: "#7a5230", etiket: "Kırık / kirli" },
-  kritik:     { renk: "#d64545", etiket: "Kritik (48 saattir bildirim yok)" },
+  kritik:     { renk: "#d64545", etiket: "Kritik (son bildirim 48 saatten eski)" },
   bilinmiyor: { renk: "#8a959a", etiket: "Bilinmiyor" },
 };
 
