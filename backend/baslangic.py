@@ -1,0 +1,62 @@
+"""Uygulama açılırken çalışan hazırlık adımları (sunucuda komut çalıştırmaya gerek kalmasın diye).
+
+- Tablolar yoksa oluşturulur.
+- Hiç bölge yoksa İzmir pilot bölgeleri eklenir.
+- ORNEK_VERI=true ise ve hiç kap yoksa deneme kapları eklenir.
+- YONETICI_EMAIL ve YONETICI_SIFRE tanımlıysa ve bu e-postada hesap yoksa belediye hesabı açılır.
+"""
+import logging
+import os
+
+from sqlalchemy import select
+
+from auth import sifre_hashle
+from database import Base, SessionLocal, engine
+from models import Kap, Kullanici, Lokasyon
+
+log = logging.getLogger("patikap")
+
+# Koordinatlar yaklaşıktır; kapları panelden haritaya tıklayarak ekleyin
+BOLGELER = [
+    ("Buca – Hasanağa Bahçesi", "HB", 38.3825, 27.1833),
+    ("Alsancak – Gar çevresi", "AL", 38.4361, 27.1458),
+    ("Konak – Merkez", "KN", 38.4189, 27.1287),
+    ("Bornova – Küçükpark", "BR", 38.4615, 27.2205),
+]
+
+ORNEK_KAPLAR = [
+    ("HB-001", "HB", "Giriş, bankların yanı", "mama", 38.3827, 27.1830),
+    ("HB-002", "HB", "Havuz kenarı", "su", 38.3822, 27.1838),
+    ("HB-003", "HB", "Spor alanı", "mama_su", 38.3830, 27.1841),
+    ("AL-001", "AL", "Gar önü", "su", 38.4363, 27.1455),
+    ("KN-001", "KN", "Saat Kulesi yanı", "mama", 38.4187, 27.1291),
+    ("BR-001", "BR", "Küçükpark girişi", "mama_su", 38.4617, 27.2202),
+]
+
+
+def hazirla() -> None:
+    Base.metadata.create_all(engine)
+    with SessionLocal() as db:
+        if db.scalar(select(Lokasyon.id).limit(1)) is None:
+            for ad, kod_on, enlem, boylam in BOLGELER:
+                db.add(Lokasyon(ad=ad, kod_on=kod_on, enlem=enlem, boylam=boylam))
+            db.commit()
+            log.info("Pilot bölgeler eklendi")
+
+        if os.getenv("ORNEK_VERI", "").lower() == "true" and db.scalar(select(Kap.id).limit(1)) is None:
+            bolge = {l.kod_on: l.id for l in db.scalars(select(Lokasyon))}
+            for kod, kod_on, aciklama, tur, enlem, boylam in ORNEK_KAPLAR:
+                if kod_on in bolge:
+                    db.add(Kap(kod=kod, lokasyon_id=bolge[kod_on], aciklama=aciklama,
+                               tur=tur, enlem=enlem, boylam=boylam))
+            db.commit()
+            log.info("Deneme kapları eklendi")
+
+        email = os.getenv("YONETICI_EMAIL", "").strip().lower()
+        sifre = os.getenv("YONETICI_SIFRE", "")
+        if email and len(sifre) >= 8:
+            if db.scalar(select(Kullanici.id).where(Kullanici.email == email)) is None:
+                db.add(Kullanici(ad="Belediye Yöneticisi", email=email,
+                                 sifre_hash=sifre_hashle(sifre), rol="belediye"))
+                db.commit()
+                log.info("Belediye hesabı oluşturuldu: %s", email)

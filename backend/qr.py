@@ -15,7 +15,7 @@ def _font(boyut: int):
 
 
 def etiket_png(kod: str, site_url: str | None = None) -> bytes:
-    site_url = site_url or os.getenv("SITE_URL", "http://localhost:8000")
+    site_url = site_url or os.getenv("SITE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "http://localhost:8000"
     qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_H, box_size=12, border=2)
     qr.add_data(f"{site_url.rstrip('/')}/kap/{kod}")
     qr_img = qr.make_image(fill_color="black", back_color="white").convert("RGB")

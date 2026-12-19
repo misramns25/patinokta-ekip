@@ -323,6 +323,19 @@ patikap/
 └── README.md
 ```
 
+### Yayına alma (Render)
+
+Depodaki `render.yaml`, Render'da web servisini ve PostgreSQL veritabanını birlikte kurar.
+
+1. render.com'da GitHub hesabıyla oturum açın.
+2. **New → Blueprint** seçin, `patinokta-ekip` deposunu bağlayın.
+3. Sorulan iki değeri girin: `YONETICI_EMAIL` (belediye girişi e-postası) ve `YONETICI_SIFRE` (en az 8 karakter).
+4. **Apply** deyin. Birkaç dakika sonra site `https://patikap-xxxx.onrender.com` gibi bir adreste açılır.
+
+Uygulama ilk açılışta tabloları, İzmir pilot bölgelerini ve (`ORNEK_VERI=true` iken) 6 deneme kabını kendisi oluşturur; belediye hesabını da bu iki değerle açar. QR etiketleri Render'ın verdiği adresi otomatik kullanır.
+
+Ücretsiz planın sınırları: web servisi 15 dakika istek almazsa uykuya geçer ve ilk açılış yaklaşık 1 dakika sürer; ücretsiz veritabanı 30 gün sonra sona erer, sunumdan önce yenilenmelidir.
+
 ## 11. Maliyet ve Kazanç Modeli
 
 **Maliyet kalemleri:** QR etiket baskısı (laminasyonlu), alan adı (yıllık), sunucu (aylık), geliştirme emeği, kırık kap değişimi. SSL (Let's Encrypt), Leaflet ve OpenStreetMap ücretsizdir.

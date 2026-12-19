@@ -1,14 +1,23 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
+from baslangic import hazirla
 from routers import giris, kap, panel
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 
+@asynccontextmanager
+async def omur(_app):
+    hazirla()   # tablolar, bölgeler, yönetici hesabı
+    yield
+
+
 app = FastAPI(
+    lifespan=omur,
     title="PatiKap API",
     description="QR kodlu sokak hayvanı mama ve su kabı takip sistemi",
     version="0.2.0",
