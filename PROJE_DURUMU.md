@@ -77,11 +77,42 @@ Yazılım tarafı bitti ve canlıda çalışıyor. Kalan işler: ekip arkadaşla
 - [ ] **Render veritabanı 30 gün sonra sona eriyor** (yaklaşık 19 Ocak 2027). Sunum tarihinden önce Render'dan yeniden oluştur.
 - [ ] Atlassian şifresini değiştir (sohbete yazılmıştı)
 
+## Ekip arkadaşlarının yapacakları
+
+Her görevin adım adım açıklaması Jira'da yazılı. Herkes kendi dalında çalışıp commit mesajına görev numarasını yazacak, pull request açacak; Mısra inceleyip birleştirecek.
+
+### Uğur (backend)
+
+- [ ] Kendi alanındaki kodu oku ve sunumda anlatabilecek hale gel: `backend/routers/kap.py`, `routers/panel.py`, `auth.py`, `durum.py`
+- [ ] **PK-25** Arıza bildirimine fotoğraf yükleme servisi
+- [ ] **PK-26** Giriş yapmış gönüllünün bildirimlerini hesabına kaydetme ve geçmiş servisi
+
+### Esmanur (frontend)
+
+- [ ] Kendi taslaklarının (harita, yönetici paneli, bildirim sayfası) API'ye nasıl bağlandığını incele: `frontend/harita.html`, `panel.html`, `js/panel.js`, `js/kap.js`, `js/ortak.js`
+- [ ] **PK-27** Sitenin tanıtım (giriş) sayfası
+- [ ] **PK-28** Gönüllü kayıt/giriş ekranı ve QR sayfasına fotoğraf seçme (PK-25 ve PK-26 ile birlikte)
+
+### Nihal (veritabanı)
+
+- [ ] Şemayı ve örnek veriyi incele: `db/schema.sql`, `db/ornek_veri.sql`, `backend/models.py`, `backend/baslangic.py`, `scripts/qr_uret.py`
+- [ ] **PK-29** Gerçek kap konumlarını panelden gir, deneme verisini kaldır
+- [ ] **PK-30** Veritabanı yedekleme ve 30 günlük yenileme planı
+- [ ] **PK-23** QR etiketlerini bas, kaplara yerleştir, sahada test et
+
+### Başlarken (herkes)
+
+```bash
+git clone https://github.com/misramns25/patinokta-ekip.git
+cd patinokta-ekip/backend
+python -m venv venv && venv\Scripts\activate     # macOS/Linux: source venv/bin/activate
+pip install -r requirements.txt
+pytest -v                                         # 25 test geçmeli
+git checkout -b feature/PK-25-foto                # kendi görev numaranla
+```
+
 ## İsteğe bağlı geliştirmeler
 
-- [ ] Kırık/kirli bildirimine fotoğraf yükleme
-- [ ] Gönüllüler için kayıt/giriş ekranı
-- [ ] Siteye tanıtım (giriş) sayfası
 - [ ] Mama ve suyun ayrı takibi
 
 ## Commit kuralı (hatırlatma)
