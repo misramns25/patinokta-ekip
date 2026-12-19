@@ -52,19 +52,16 @@ Yazılım tarafı bitti ve canlıda çalışıyor. Kalan işler: ekip arkadaşla
 - [ ] Herkes GitHub ve Jira'da aynı e-postayı kullansın
 - [ ] Jira'da Sprint 1'i başlat, biten görevleri ilgili kişiyle birlikte "Tamamlandı"ya çek
 
-### 2. Saha denemesi (PK-23)
+### 2. Temsili QR etiketleri (PK-23) – tamamlandı
 
-- [ ] Panelden gerçek kapları haritaya tıklayarak ekle (deneme kaplarının yerine)
-- [ ] Her kabın QR etiketini panelden indir, laminasyonlu bastır
-- [ ] Hasanağa Bahçesi'ndeki kaplara yapıştır, her birini telefonla okutup kontrol et
-- [ ] Birkaç gün bildirim topla
+- [x] Sahaya gerçek kap konmayacak; 6 deneme kabı için temsili QR etiketleri üretildi (`etiketler/`)
+- [ ] Sunumda göstermek için A4 PDF'i yazdır; demo sırasında telefonla okut
 
 ### 3. Rapor (PK-24)
 
 - [ ] Danışman adını yaz
 - [ ] QR etiketi fiyatını ve geliştirme saatlerini maliyet tablosuna yaz
-- [ ] Pilotta gerçekte kaç kap olduğunu yaz (raporda 20 varsayıldı)
-- [ ] Saha denemesi sonuçlarını yaz: kaç kap, hangi tarihler, kaç bildirim
+- [ ] Maliyet tablosundaki 20 kap varsayımını gözden geçir (demo: 6 temsili kap)
 - [ ] Ekran görüntülerini ekle (harita, panel, QR sayfası)
 
 ### 4. Sunum ve video (PK-24)
@@ -97,9 +94,9 @@ Her görevin adım adım açıklaması Jira'da yazılı. PK-25…PK-28'i Mısra 
 ### Nihal (veritabanı)
 
 - [ ] Şemayı ve örnek veriyi incele: `db/schema.sql`, `db/ornek_veri.sql`, `backend/models.py`, `backend/baslangic.py`, `scripts/qr_uret.py`
-- [ ] **PK-29** Gerçek kap konumlarını panelden gir, deneme verisini kaldır *(panelde Kaldır butonu ve `db/deneme_kaplarini_kaldir.sql` hazır; sahada konumların girilmesi ve Render'da `ORNEK_VERI=false` kaldı)*
-- [ ] **PK-30** Veritabanı yedekleme ve 30 günlük yenileme planı *(rehber `db/YEDEKLEME.md` hazır; ilk yedeğin alınması kaldı)*
-- [ ] **PK-23** QR etiketlerini bas, kaplara yerleştir, sahada test et
+- [x] **PK-29** ~~Gerçek kap konumlarını gir~~ Kapsam değişti: sahaya gerçek kap konmayacak, 6 deneme kabı demo verisi olarak kalıyor. Kaldır butonu ve SQL betiği ileride kullanılmak üzere hazır.
+- [x] **PK-30** Veritabanı yedekleme ve 30 günlük yenileme planı (`db/YEDEKLEME.md`)
+- [x] **PK-23** Temsili QR etiketleri hazırlandı: `etiketler/` klasöründe 6 PNG ve yazdırmalık A4 PDF (sahaya konmayacak)
 
 ### Başlarken (herkes)
 
