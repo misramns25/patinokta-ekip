@@ -51,12 +51,32 @@ async function kapYukle() {
   }
 }
 
+// PK-28: Gönüllü giriş yaptıysa bildirim onun hesabına yazılır
+function basliklar(ek = {}) {
+  const token = gonulluToken();
+  return token ? { ...ek, Authorization: `Bearer ${token}` } : ek;
+}
+
+// PK-28: Kırık/kirli bildiriminden sonra seçilen fotoğrafı yükle (PK-25 servisi)
+async function fotoGonder(bildirimId) {
+  const dosya = $("foto").files[0];
+  if (!dosya) return "";
+  const form = new FormData();
+  form.append("foto", dosya);
+  const yanit = await fetch(`/api/kap/${encodeURIComponent(kod)}/bildirim/${bildirimId}/foto`, {
+    method: "POST", headers: basliklar(), body: form,
+  });
+  if (yanit.ok) return " Fotoğraf da eklendi.";
+  const veri = await yanit.json().catch(() => ({}));
+  return ` Fotoğraf eklenemedi: ${veri.detail || "bilinmeyen hata"}.`;
+}
+
 async function bildirimGonder(tur, notMetni) {
   document.querySelectorAll(".btn").forEach((b) => (b.disabled = true));
   try {
     const yanit = await fetch(`/api/kap/${encodeURIComponent(kod)}/bildirim`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: basliklar({ "Content-Type": "application/json" }),
       body: JSON.stringify({ tur, not_metni: notMetni || null }),
     });
     const veri = await yanit.json();
@@ -65,9 +85,24 @@ async function bildirimGonder(tur, notMetni) {
     } else if (!yanit.ok) {
       mesajGoster(veri.detail || "Bir hata oluştu, tekrar dene.", true);
     } else {
-      mesajGoster(veri.mesaj);
+      const fotoSonucu = (tur === "kirik" || tur === "kirli") ? await fotoGonder(veri.bildirim_id) : "";
+      mesajGoster(veri.mesaj + fotoSonucu);
       $("not-alani").hidden = true;
-      await kapYukle();
+      $("foto").value = "";
+      await // Giriş yapmış gönüllüyü selamla
+(async () => {
+  if (!gonulluToken()) return;
+  try {
+    const ben = await apiGetir("/api/auth/ben", { headers: basliklar() });
+    $("selam").textContent = `👋 ${ben.ad}`;
+    $("gonullu-baglanti").textContent = "📋 Bildirimlerim";
+    $("gonullu-baglanti").href = "/gonullu";
+  } catch {
+    gonulluTokenKaydet("");
+  }
+})();
+
+kapYukle();
     }
   } catch {
     mesajGoster("Bağlantı hatası. İnternetini kontrol edip tekrar dene.", true);
@@ -92,5 +127,18 @@ document.querySelectorAll("[data-tur]").forEach((buton) => {
 });
 
 $("gonder").addEventListener("click", () => bildirimGonder(secilenTur, $("not").value.trim()));
+
+// Giriş yapmış gönüllüyü selamla
+(async () => {
+  if (!gonulluToken()) return;
+  try {
+    const ben = await apiGetir("/api/auth/ben", { headers: basliklar() });
+    $("selam").textContent = `👋 ${ben.ad}`;
+    $("gonullu-baglanti").textContent = "📋 Bildirimlerim";
+    $("gonullu-baglanti").href = "/gonullu";
+  } catch {
+    gonulluTokenKaydet("");
+  }
+})();
 
 kapYukle();

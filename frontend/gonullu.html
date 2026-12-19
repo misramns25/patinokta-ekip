@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PatiKap – Gönüllü</title>
+  <link rel="stylesheet" href="/static/css/stil.css">
+  <style>
+    .sekmeler { display: flex; gap: 8px; margin-bottom: 8px; }
+    .sekmeler button { flex: 1; }
+    .sekmeler button.aktif { background: var(--vurgu); color: #fff; }
+    .sekmeler button:not(.aktif) { background: #e6f2f0; color: var(--vurgu); }
+    .gonullu-ic { max-width: 560px; margin: 24px auto; padding: 0 16px; display: grid; gap: 16px; }
+  </style>
+</head>
+<body>
+  <header class="ust">
+    <h1><a href="/" style="color:#fff;text-decoration:none">🐾 PatiKap</a> – Gönüllü</h1>
+    <div>
+      <a href="/harita">Harita</a>
+      <button id="cikis" class="bag gizli" type="button">· Çıkış</button>
+    </div>
+  </header>
+
+  <main class="gonullu-ic">
+    <!-- GİRİŞ / KAYIT -->
+    <section id="form-kart" class="kart">
+      <div class="sekmeler" role="tablist">
+        <button class="btn aktif" id="sekme-giris" type="button" role="tab">Giriş yap</button>
+        <button class="btn" id="sekme-kayit" type="button" role="tab">Gönüllü ol</button>
+      </div>
+      <form id="form">
+        <div id="ad-alani" class="gizli">
+          <label for="ad">Ad Soyad</label>
+          <input id="ad" autocomplete="name" maxlength="100">
+        </div>
+        <label for="email">E-posta</label>
+        <input id="email" type="email" autocomplete="username" required>
+        <label for="sifre">Şifre <small class="bos-durum" id="sifre-ipucu">(en az 8 karakter)</small></label>
+        <input id="sifre" type="password" autocomplete="current-password" minlength="8" required>
+        <p><button class="btn" type="submit" id="gonder">Giriş yap</button></p>
+        <p id="form-mesaj" class="mesaj hata" role="alert"></p>
+      </form>
+    </section>
+
+    <!-- HESABIM -->
+    <section id="hesap" class="gizli">
+      <div class="kart">
+        <h2 id="merhaba">Merhaba</h2>
+        <p class="bos-durum" id="ozet"></p>
+        <p>Bir kabın QR kodunu okuttuğunda bildirimlerin bu hesaba yazılır.</p>
+      </div>
+      <div class="kart">
+        <h2>Bildirimlerim</h2>
+        <div class="tablo-kap">
+          <table>
+            <thead><tr><th>Kap</th><th>Yer</th><th>Bildirim</th><th>Ne zaman</th></tr></thead>
+            <tbody id="gecmis"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/js/ortak.js"></script>
+  <script>
+    // PK-28: Gönüllü kayıt/giriş ve geçmiş
+    const $ = (id) => document.getElementById(id);
+    const TUR_ADI = { bos: "🔴 Boş", dolu: "🟢 Dolu", kirik: "⚠️ Kırık", kirli: "🧽 Kirli", dolduruldu: "🥣 Doldurdum" };
+    let kayitModu = false;
+
+    function sekme(kayit) {
+      kayitModu = kayit;
+      $("sekme-giris").classList.toggle("aktif", !kayit);
+      $("sekme-kayit").classList.toggle("aktif", kayit);
+      $("ad-alani").classList.toggle("gizli", !kayit);
+      $("ad").required = kayit;
+      $("sifre").autocomplete = kayit ? "new-password" : "current-password";
+      $("gonder").textContent = kayit ? "Hesap oluştur" : "Giriş yap";
+      $("form-mesaj").textContent = "";
+    }
+    $("sekme-giris").onclick = () => sekme(false);
+    $("sekme-kayit").onclick = () => sekme(true);
+
+    $("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("form-mesaj").textContent = "";
+      const govde = { email: $("email").value.trim(), sifre: $("sifre").value };
+      if (kayitModu) govde.ad = $("ad").value.trim();
+      try {
+        const veri = await apiGetir(kayitModu ? "/api/auth/kayit" : "/api/auth/giris", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(govde),
+        });
+        gonulluTokenKaydet(veri.access_token);
+        $("sifre").value = "";
+        hesapAc();
+      } catch (err) {
+        $("form-mesaj").textContent = err.status === 422
+          ? "Bilgileri kontrol et: geçerli bir e-posta ve en az 8 karakterli şifre gerekli."
+          : err.message;
+      }
+    });
+
+    $("cikis").onclick = () => {
+      gonulluTokenKaydet("");
+      $("hesap").classList.add("gizli");
+      $("cikis").classList.add("gizli");
+      $("form-kart").classList.remove("gizli");
+    };
+
+    async function hesapAc() {
+      const yetki = { headers: { Authorization: `Bearer ${gonulluToken()}` } };
+      try {
+        const [ben, gecmis] = await Promise.all([
+          apiGetir("/api/auth/ben", yetki),
+          apiGetir("/api/auth/ben/bildirimler", yetki),
+        ]);
+        $("merhaba").textContent = `Merhaba, ${ben.ad} 👋`;
+        $("ozet").textContent = `${ben.bildirim_sayisi} bildirim yaptın.`;
+        $("gecmis").innerHTML = gecmis.length
+          ? gecmis.map((g) => `<tr>
+              <td><a href="/kap/${encodeURIComponent(g.kap_kod)}"><b>${esc(g.kap_kod)}</b></a></td>
+              <td>${esc(g.lokasyon)}<br><small>${esc(g.kap_aciklama)}</small></td>
+              <td>${TUR_ADI[g.tur] || esc(g.tur)}</td>
+              <td>${zamanMetni(g.tarih)}</td></tr>`).join("")
+          : `<tr><td colspan="4" class="bos-durum">Henüz bildirim yok. Parkta bir kabın QR'ını okutarak başla!</td></tr>`;
+        $("form-kart").classList.add("gizli");
+        $("hesap").classList.remove("gizli");
+        $("cikis").classList.remove("gizli");
+      } catch {
+        gonulluTokenKaydet("");   // süresi dolmuş token
+      }
+    }
+
+    if (gonulluToken()) hesapAc();
+    if (location.hash === "#kayit") sekme(true);
+  </script>
+</body>
+</html>

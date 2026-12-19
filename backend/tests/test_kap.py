@@ -214,7 +214,7 @@ def test_kap_ekle_gecersiz_bolge_404():
 # ---------- Sayfalar ----------
 @pytest.mark.parametrize("yol,icerik", [
     ("/kap/HB-001", "Ben doldurdum"), ("/harita", "PatiKap"), ("/panel", "Belediye Paneli"),
-    ("/", "Nasıl çalışır?"),
+    ("/", "Nasıl çalışır?"), ("/gonullu", "Gönüllü ol"),
 ])
 def test_sayfalar_aciliyor(yol, icerik):
     r = istemci().get(yol)

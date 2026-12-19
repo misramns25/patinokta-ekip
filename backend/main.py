@@ -46,6 +46,12 @@ def panel_sayfasi():
     return FileResponse(FRONTEND / "panel.html")
 
 
+@app.get("/gonullu", include_in_schema=False)
+def gonullu_sayfasi():
+    """PK-28: Gönüllü kayıt/giriş ve bildirim geçmişi."""
+    return FileResponse(FRONTEND / "gonullu.html")
+
+
 @app.get("/kap/{kod}", include_in_schema=False)
 def kap_sayfasi(kod: str):
     """QR kodun açtığı sayfa. Kodu sayfadaki JavaScript adres çubuğundan okur."""

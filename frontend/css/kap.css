@@ -71,3 +71,5 @@ textarea { font: inherit; padding: 8px; border-radius: 8px; border: 1px solid #c
 .mesaj.hata { background: #fde5e3; }
 .alt { margin: 18px 0 0; text-align: center; }
 .alt a { color: #a0632b; font-weight: 600; }
+.selam { float: right; font-weight: 400; color: #777; font-size: 0.9rem; }
+#foto { font: inherit; }

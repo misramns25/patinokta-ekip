@@ -45,3 +45,15 @@ async function apiGetir(yol, secenekler = {}) {
   }
   return veri;
 }
+
+// PK-28: Gönüllü oturumu tarayıcıda hatırlanır (gizli sekmede/kapalı depolamada sessizce çalışmaz)
+const GONULLU_ANAHTAR = "patikap_gonullu";
+function gonulluToken() {
+  try { return localStorage.getItem(GONULLU_ANAHTAR) || ""; } catch { return ""; }
+}
+function gonulluTokenKaydet(token) {
+  try {
+    if (token) localStorage.setItem(GONULLU_ANAHTAR, token);
+    else localStorage.removeItem(GONULLU_ANAHTAR);
+  } catch { /* depolama kapalı */ }
+}

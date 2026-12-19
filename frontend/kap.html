@@ -9,7 +9,7 @@
 <body>
   <main class="kart">
     <header>
-      <p class="marka">🐾 PatiKap</p>
+      <p class="marka">🐾 PatiKap <span id="selam" class="selam"></span></p>
       <h1 id="kap-kod">Yükleniyor…</h1>
       <p id="kap-yer" class="soluk"></p>
     </header>
@@ -35,12 +35,14 @@
       <div id="not-alani" hidden>
         <label for="not">Kısa not (isteğe bağlı)</label>
         <textarea id="not" maxlength="500" rows="3" placeholder="Örn: Kabın kenarı çatlamış"></textarea>
+        <label for="foto">Fotoğraf (isteğe bağlı)</label>
+        <input id="foto" type="file" accept="image/jpeg,image/png,image/webp" capture="environment">
         <button id="gonder" class="btn btn-gonder">Bildir</button>
       </div>
     </section>
 
     <p id="mesaj" class="mesaj" role="status" hidden></p>
-    <p class="alt"><a href="/harita">🗺️ Tüm kapları haritada gör</a></p>
+    <p class="alt"><a href="/harita">🗺️ Tüm kapları haritada gör</a> · <a id="gonullu-baglanti" href="/gonullu#kayit">🙋 Gönüllü ol</a></p>
   </main>
 
   <script src="/static/js/ortak.js"></script>
