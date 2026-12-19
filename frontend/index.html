@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PatiKap – Sokak Hayvanları İçin Mama ve Su Kabı Takibi</title>
+  <meta name="description" content="Parktaki mama kabının QR kodunu okut, durumunu bildir. Belediye ve gönüllüler aynı haritada.">
+  <link rel="stylesheet" href="/static/css/stil.css">
+  <link rel="stylesheet" href="/static/css/tanitim.css">
+</head>
+<body>
+  <header class="ust">
+    <h1>🐾 PatiKap</h1>
+    <nav class="ust-baglantilar">
+      <a href="/harita">Harita</a>
+      <a href="/gonullu">Gönüllü girişi</a>
+      <a href="/panel">Belediye girişi</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="kahraman">
+      <div class="kahraman-ic">
+        <h2>Parktaki mama kabı boş mu?<br>Okut, bildir, herkes görsün.</h2>
+        <p>PatiKap, İzmir'deki sokak hayvanı mama ve su kaplarının durumunu belediye ve gönüllülerle tek haritada paylaşır. Uygulama indirmek yok: kabın üzerindeki QR kodu telefonunla okutman yeterli.</p>
+        <div class="kahraman-butonlar">
+          <a class="btn" href="/harita">🗺️ Haritayı gör</a>
+          <a class="btn ikincil" href="#nasil">Nasıl çalışır?</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="sayilar-bant" aria-label="Anlık durum">
+      <div class="sayi"><strong id="s-toplam">–</strong><span>Kap</span></div>
+      <div class="sayi"><strong id="s-dolu">–</strong><span>Dolu</span></div>
+      <div class="sayi"><strong id="s-bos">–</strong><span>Boş</span></div>
+      <div class="sayi"><strong id="s-ariza">–</strong><span>Kırık / kirli</span></div>
+      <div class="sayi"><strong id="s-bolge">–</strong><span>Pilot bölge</span></div>
+    </section>
+
+    <section id="nasil" class="bolum">
+      <h2>Nasıl çalışır?</h2>
+      <ol class="adimlar">
+        <li>
+          <span class="adim-no">1</span>
+          <h3>QR'ı okut</h3>
+          <p>Kabın üzerindeki QR kodu telefon kamerasıyla okut; kabın sayfası açılır.</p>
+        </li>
+        <li>
+          <span class="adim-no">2</span>
+          <h3>Durumu bildir</h3>
+          <p>Dolu, Boş, Kırık veya Kirli'ye dokun. Kabı doldurduysan "Ben doldurdum" de.</p>
+        </li>
+        <li>
+          <span class="adim-no">3</span>
+          <h3>Biri ilgilenir</h3>
+          <p>Boş kaplar haritada gönüllülere görünür, kırık ve kirli kaplar belediyenin listesine düşer.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="bolum iki-kolon">
+      <div class="kart">
+        <h3>🙋 Gönüllüysen</h3>
+        <p>Hesap açarsan yaptığın bildirimleri ve doldurduğun kapları kendi geçmişinde görürsün.</p>
+        <a class="btn ikincil" href="/gonullu">Gönüllü ol / giriş yap</a>
+      </div>
+      <div class="kart">
+        <h3>🏛️ Belediye personeliysen</h3>
+        <p>Panelden boş, arızalı ve uzun süredir bildirim almayan kapları görür, arızaları kapatır, yeni kap ekleyip QR etiketini indirirsin.</p>
+        <a class="btn ikincil" href="/panel">Belediye paneli</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="alt-bilgi">
+    PatiKap · Programlama 2 dönem projesi ·
+    <a href="https://github.com/misramns25/patinokta-ekip">GitHub</a>
+  </footer>
+
+  <script src="/static/js/ortak.js"></script>
+  <script>
+    (async () => {
+      try {
+        const [kaplar, bolgeler] = await Promise.all([apiGetir("/api/kaplar"), apiGetir("/api/lokasyonlar")]);
+        const say = (d) => kaplar.filter((k) => k.durum === d).length;
+        document.getElementById("s-toplam").textContent = kaplar.length;
+        document.getElementById("s-dolu").textContent = say("dolu");
+        document.getElementById("s-bos").textContent = say("bos");
+        document.getElementById("s-ariza").textContent = say("ariza");
+        document.getElementById("s-bolge").textContent = bolgeler.length;
+      } catch { /* sayılar gelmezse "–" kalır */ }
+    })();
+  </script>
+</body>
+</html>

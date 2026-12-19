@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from baslangic import hazirla
@@ -32,7 +32,8 @@ app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
 
 @app.get("/", include_in_schema=False)
 def ana_sayfa():
-    return RedirectResponse("/harita")
+    """PK-27: Tanıtım sayfası."""
+    return FileResponse(FRONTEND / "index.html")
 
 
 @app.get("/harita", include_in_schema=False)
