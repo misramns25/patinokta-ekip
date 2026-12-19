@@ -89,6 +89,21 @@ class GirisYanit(BaseModel):
     rol: str
 
 
+class KullaniciBilgi(BaseModel):
+    ad: str
+    email: str
+    rol: str
+    bildirim_sayisi: int
+
+
+class BenimBildirimim(BaseModel):
+    kap_kod: str
+    kap_aciklama: str | None
+    lokasyon: str
+    tur: str
+    tarih: datetime
+
+
 # ---------- Panel ----------
 class Rapor(BaseModel):
     toplam_kap: int

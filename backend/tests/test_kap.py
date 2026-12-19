@@ -288,3 +288,27 @@ def test_15_dakika_sonra_foto_eklenemez():
         b.tarih = simdi_utc() - timedelta(minutes=16)
         db.commit()
     assert foto_yukle(bid).status_code == 403
+
+
+# ---------- PK-26: Gönüllü geçmişi ----------
+def test_anonim_bildirim_hesapsiz_girisli_bildirim_hesaba_yazilir():
+    h = gonullu_basligi()
+    istemci("1.1.1.1").post("/api/kap/HB-001/bildirim", json={"tur": "bos"})
+    r = istemci("2.2.2.2").post("/api/kap/HB-002/bildirim", json={"tur": "dolduruldu"}, headers=h)
+    assert r.status_code == 201
+    gecmis = istemci().get("/api/auth/ben/bildirimler", headers=h).json()
+    assert [(g["kap_kod"], g["tur"]) for g in gecmis] == [("HB-002", "dolduruldu")]
+    ben = istemci().get("/api/auth/ben", headers=h).json()
+    assert ben["rol"] == "gonullu" and ben["bildirim_sayisi"] == 1
+
+
+def test_gecmis_baskasinin_bildirimini_gostermez_ve_giris_ister():
+    istemci("3.3.3.3").post("/api/kap/HB-001/bildirim", json={"tur": "bos"}, headers=belediye_basligi())
+    assert istemci().get("/api/auth/ben/bildirimler", headers=gonullu_basligi()).json() == []
+    assert istemci().get("/api/auth/ben/bildirimler").status_code == 401
+
+
+def test_gecersiz_token_ile_bildirim_anonim_kaydedilir():
+    r = istemci("4.4.4.4").post("/api/kap/HB-001/bildirim", json={"tur": "bos"},
+                                headers={"Authorization": "Bearer bozuk"})
+    assert r.status_code == 201

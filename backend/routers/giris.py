@@ -1,13 +1,13 @@
 """Gönüllü kaydı ve giriş. Belediye hesabı buradan açılamaz;
 scripts/yonetici_olustur.py ile oluşturulur."""
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from auth import sifre_dogrula, sifre_hashle, token_uret
+from auth import mevcut_kullanici, sifre_dogrula, sifre_hashle, token_uret
 from database import get_db
-from models import Kullanici
-from schemas import GirisIstek, GirisYanit, KayitIstek
+from models import Bildirim, Kullanici
+from schemas import BenimBildirimim, GirisIstek, GirisYanit, KayitIstek, KullaniciBilgi
 
 router = APIRouter(prefix="/api/auth", tags=["giriş"])
 
@@ -30,3 +30,25 @@ def giris(veri: GirisIstek, db: Session = Depends(get_db)):
     if kullanici is None or not sifre_dogrula(veri.sifre, kullanici.sifre_hash):
         raise HTTPException(status_code=401, detail="E-posta veya şifre hatalı")
     return GirisYanit(access_token=token_uret(kullanici), ad=kullanici.ad, rol=kullanici.rol)
+
+
+# ---------- PK-26: Giriş yapmış kullanıcının bilgileri ve geçmişi ----------
+@router.get("/ben", response_model=KullaniciBilgi)
+def ben(kullanici: Kullanici = Depends(mevcut_kullanici), db: Session = Depends(get_db)):
+    sayi = db.scalar(select(func.count(Bildirim.id)).where(Bildirim.kullanici_id == kullanici.id))
+    return KullaniciBilgi(ad=kullanici.ad, email=kullanici.email, rol=kullanici.rol, bildirim_sayisi=sayi)
+
+
+@router.get("/ben/bildirimler", response_model=list[BenimBildirimim])
+def benim_bildirimlerim(kullanici: Kullanici = Depends(mevcut_kullanici), db: Session = Depends(get_db)):
+    kayitlar = db.scalars(
+        select(Bildirim)
+        .where(Bildirim.kullanici_id == kullanici.id)
+        .order_by(Bildirim.tarih.desc())
+        .limit(50)
+    ).all()
+    return [
+        BenimBildirimim(kap_kod=b.kap.kod, kap_aciklama=b.kap.aciklama, lokasyon=b.kap.lokasyon.ad,
+                        tur=b.tur, tarih=b.tarih)
+        for b in kayitlar
+    ]

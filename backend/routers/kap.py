@@ -7,9 +7,10 @@ from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from auth import istege_bagli_kullanici
 from database import get_db
 from durum import kap_durumu
-from models import Bildirim, Kap, Lokasyon, simdi_utc
+from models import Bildirim, Kap, Kullanici, Lokasyon, simdi_utc
 from qr import etiket_png
 from schemas import AcikAriza, BildirimIstek, BildirimYanit, KapOzet, KapYanit, LokasyonYanit
 
@@ -89,7 +90,13 @@ def kap_qr(kod: str, db: Session = Depends(get_db)):
 
 
 @router.post("/kap/{kod}/bildirim", response_model=BildirimYanit, status_code=201)
-def bildirim_yap(kod: str, veri: BildirimIstek, request: Request, db: Session = Depends(get_db)):
+def bildirim_yap(
+    kod: str,
+    veri: BildirimIstek,
+    request: Request,
+    db: Session = Depends(get_db),
+    kullanici: Kullanici | None = Depends(istege_bagli_kullanici),
+):
     kap = kap_bul(db, kod)
     iz = cihaz_izi(request)
 
@@ -103,7 +110,10 @@ def bildirim_yap(kod: str, veri: BildirimIstek, request: Request, db: Session = 
     if yakin_zamanda:
         raise HTTPException(status_code=429, detail="Bu kap için 10 dakika içinde tekrar bildirim yapamazsınız")
 
-    bildirim = Bildirim(kap_id=kap.id, tur=veri.tur, not_metni=veri.not_metni, cihaz_izi=iz)
+    bildirim = Bildirim(
+        kap_id=kap.id, tur=veri.tur, not_metni=veri.not_metni, cihaz_izi=iz,
+        kullanici_id=kullanici.id if kullanici else None,   # PK-26: girişliyse hesaba yazılır
+    )
     db.add(bildirim)
     db.commit()
     db.refresh(bildirim)

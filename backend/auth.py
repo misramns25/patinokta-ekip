@@ -61,6 +61,21 @@ def mevcut_kullanici(
     return kullanici
 
 
+def istege_bagli_kullanici(
+    kimlik: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    db: Session = Depends(get_db),
+) -> Kullanici | None:
+    """Token varsa ve geçerliyse kullanıcıyı, yoksa None döner (PK-26).
+    Anonim bildirim yine çalışsın diye hata vermez."""
+    if kimlik is None:
+        return None
+    try:
+        veri = jwt.decode(kimlik.credentials, JWT_SECRET, algorithms=[JWT_ALGORITMA])
+    except jwt.PyJWTError:
+        return None
+    return db.get(Kullanici, int(veri["sub"]))
+
+
 def belediye_gerekli(kullanici: Kullanici = Depends(mevcut_kullanici)) -> Kullanici:
     if kullanici.rol != "belediye":
         raise HTTPException(status_code=403, detail="Bu işlem yalnızca belediye personeline açık")
