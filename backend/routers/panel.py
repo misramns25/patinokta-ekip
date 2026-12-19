@@ -89,3 +89,14 @@ def kap_ekle(veri: KapEkle, db: Session = Depends(get_db), _: Kullanici = Depend
     db.commit()
     db.refresh(kap)
     return kap_ozet(db, kap)
+
+
+@router.patch("/kap/{kod}/pasif")
+def kap_pasiflestir(kod: str, db: Session = Depends(get_db)):
+    """PK-29: Kabı kaldırır (pasif yapar). Geçmiş bildirimler silinmez, kap harita ve listeden çıkar."""
+    kap = db.scalar(select(Kap).where(Kap.kod == kod.upper(), Kap.aktif.is_(True)))
+    if kap is None:
+        raise HTTPException(status_code=404, detail="Kap bulunamadı")
+    kap.aktif = False
+    db.commit()
+    return {"mesaj": f"{kap.kod} kaldırıldı"}

@@ -202,9 +202,25 @@ async function listeYukle() {
         <td>${zamanMetni(k.son_bildirim)}</td>
         <td>${k.son_doldurulma ? zamanMetni(k.son_doldurulma) : "–"}</td>
         <td><a href="/api/kap/${encodeURIComponent(k.kod)}/qr" target="_blank">QR</a></td>
+        <td><button class="btn kucuk ikincil" data-kaldir="${esc(k.kod)}">Kaldır</button></td>
       </tr>`).join("");
+    govde.querySelectorAll("[data-kaldir]").forEach((b) => (b.onclick = () => kapKaldir(b.dataset.kaldir)));
   } catch {
-    govde.innerHTML = `<tr><td colspan="7">Liste alınamadı.</td></tr>`;
+    govde.innerHTML = `<tr><td colspan="8">Liste alınamadı.</td></tr>`;
+  }
+}
+
+// PK-29: Deneme ya da sökülen kabı kaldır (geçmiş bildirimler saklanır)
+async function kapKaldir(kod) {
+  if (!confirm(`${kod} kaldırılsın mı? Harita ve listeden çıkar, geçmiş bildirimleri saklanır.`)) return;
+  try {
+    const v = await yetkiliApi(`/api/kap/${encodeURIComponent(kod)}/pasif`, { method: "PATCH" });
+    $("liste-mesaj").textContent = v.mesaj;
+    $("liste-mesaj").className = "mesaj tamam";
+    listeYukle(); raporYukle();
+  } catch (e) {
+    $("liste-mesaj").textContent = e.message;
+    $("liste-mesaj").className = "mesaj hata";
   }
 }
 

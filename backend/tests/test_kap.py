@@ -313,3 +313,15 @@ def test_gecersiz_token_ile_bildirim_anonim_kaydedilir():
     r = istemci("4.4.4.4").post("/api/kap/HB-001/bildirim", json={"tur": "bos"},
                                 headers={"Authorization": "Bearer bozuk"})
     assert r.status_code == 201
+
+
+# ---------- PK-29: Kap kaldırma ----------
+def test_kap_kaldirilinca_listeden_cikar_gecmis_kalir():
+    istemci("1.1.1.1").post("/api/kap/HB-001/bildirim", json={"tur": "bos"})
+    h = belediye_basligi()
+    assert istemci().patch("/api/kap/HB-001/pasif", headers=h).status_code == 200
+    assert "HB-001" not in [k["kod"] for k in istemci().get("/api/kaplar").json()]
+    assert istemci().get("/api/kap/HB-001").status_code == 404
+    with SessionLocal() as db:
+        assert db.query(Bildirim).filter_by(kap_id=1).count() == 1
+    assert istemci().patch("/api/kap/HB-002/pasif", headers=gonullu_basligi()).status_code == 403
