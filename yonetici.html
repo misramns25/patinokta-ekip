@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PatiNokta – Yönetici</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="/static/stil.css">
+</head>
+<body>
+<header><h1>PatiNokta – Yönetici Paneli</h1></header>
+<main>
+
+  <!-- GİRİŞ -->
+  <section id="giris-kart" class="kart">
+    <h2>Giriş</h2>
+    <label for="email">E-posta</label>
+    <input id="email" type="email">
+    <label for="sifre">Şifre</label>
+    <input id="sifre" type="password">
+    <p><button onclick="girisYap()">Giriş yap</button></p>
+    <p id="giris-mesaj" class="mesaj hata"></p>
+  </section>
+
+  <!-- PANEL -->
+  <div id="panel" class="gizli">
+
+    <section class="kart">
+      <h2>Rapor</h2>
+      <p id="rapor">Yükleniyor...</p>
+    </section>
+
+    <section class="kart">
+      <h2>Yeni nokta ekle</h2>
+      <label for="bolge">Bölge</label>
+      <select id="bolge" onchange="bolgeDegistir()">
+        <option value="buca">Buca – Hasanağa Bahçesi</option>
+        <option value="alsancak">Alsancak – Gar çevresi</option>
+        <option value="konak">Konak – Merkez</option>
+        <option value="bornova">Bornova – Küçükpark</option>
+      </select>
+      <p>Haritada noktaya tıklayın, koordinatlar otomatik dolar.</p>
+      <div id="secim-harita"></div>
+      <label for="ad">Nokta adı</label>
+      <input id="ad" placeholder="Örn: Havuz yanı su kabı">
+      <label for="tur">Tür</label>
+      <select id="tur">
+        <option value="mama">Mama</option>
+        <option value="su">Su</option>
+        <option value="ikisi">Mama + Su</option>
+      </select>
+      <label for="enlem">Enlem</label>
+      <input id="enlem" readonly>
+      <label for="boylam">Boylam</label>
+      <input id="boylam" readonly>
+      <p><button onclick="noktaEkle()">Noktayı kaydet</button></p>
+      <p id="ekle-mesaj" class="mesaj"></p>
+    </section>
+
+    <section class="kart">
+      <h2>Noktalar (kırmızı satır = kritik)</h2>
+      <table>
+        <thead><tr><th>Ad</th><th>Tür</th><th>Durum</th><th>Son bildirim</th><th>QR</th></tr></thead>
+        <tbody id="liste"></tbody>
+      </table>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const KRITIK_SAAT = 48;
+// Bölge merkezleri yaklaşık değerlerdir; gerçek noktaları haritaya tıklayarak ekleyin
+const BOLGELER = {
+  buca:     [38.3825, 27.1833],   // Hasanağa Bahçesi
+  alsancak: [38.4361, 27.1458],   // Alsancak Garı çevresi
+  konak:    [38.4189, 27.1287],   // Konak merkez
+  bornova:  [38.4615, 27.2205]    // Küçükpark
+};
+let token = sessionStorage.getItem("token") || "";
+
+function yetki() {
+  return { "Content-Type": "application/json", "Authorization": "Bearer " + token };
+}
+
+/* ---------- GİRİŞ ---------- */
+async function girisYap() {
+  const m = document.getElementById("giris-mesaj");
+  try {
+    const r = await fetch("/api/giris", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: document.getElementById("email").value,
+        sifre: document.getElementById("sifre").value
+      })
+    });
+    if (!r.ok) throw new Error();
+    const veri = await r.json();
+    token = veri.access_token;
+    sessionStorage.setItem("token", token);
+    panelAc();
+  } catch (e) {
+    m.textContent = "E-posta veya şifre hatalı.";
+  }
+}
+
+function panelAc() {
+  document.getElementById("giris-kart").classList.add("gizli");
+  document.getElementById("panel").classList.remove("gizli");
+  haritaKur();
+  listeYukle();
+  raporYukle();
+}
+
+/* ---------- HARİTADAN KOORDİNAT SEÇME ---------- */
+let secimHaritasi, isaret;
+function haritaKur() {
+  if (secimHaritasi) return;
+  secimHaritasi = L.map("secim-harita").setView(BOLGELER[document.getElementById("bolge").value], 17);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: "© OpenStreetMap katkıda bulunanlar"
+  }).addTo(secimHaritasi);
+  secimHaritasi.on("click", e => {
+    const { lat, lng } = e.latlng;
+    document.getElementById("enlem").value = lat.toFixed(6);
+    document.getElementById("boylam").value = lng.toFixed(6);
+    if (isaret) isaret.setLatLng(e.latlng); else isaret = L.marker(e.latlng).addTo(secimHaritasi);
+  });
+}
+
+function bolgeDegistir() {
+  if (secimHaritasi) {
+    secimHaritasi.setView(BOLGELER[document.getElementById("bolge").value], 17);
+  }
+}
+
+/* ---------- NOKTA EKLE ---------- */
+async function noktaEkle() {
+  const m = document.getElementById("ekle-mesaj");
+  const ad = document.getElementById("ad").value.trim();
+  const enlem = parseFloat(document.getElementById("enlem").value);
+  const boylam = parseFloat(document.getElementById("boylam").value);
+  if (!ad || isNaN(enlem) || isNaN(boylam)) {
+    m.textContent = "Ad girin ve haritadan bir konum seçin.";
+    m.className = "mesaj hata";
+    return;
+  }
+  try {
+    const r = await fetch("/api/noktalar", {
+      method: "POST", headers: yetki(),
+      body: JSON.stringify({ ad, enlem, boylam, tur: document.getElementById("tur").value,
+                             bolge: document.getElementById("bolge").value })
+    });
+    if (!r.ok) throw new Error();
+    m.textContent = "Nokta eklendi.";
+    m.className = "mesaj tamam";
+    document.getElementById("ad").value = "";
+    listeYukle();
+    raporYukle();
+  } catch (e) {
+    m.textContent = "Kaydedilemedi (giriş süresi dolmuş olabilir).";
+    m.className = "mesaj hata";
+  }
+}
+
+/* ---------- LİSTE VE RAPOR ---------- */
+function saatFarki(t) { return (Date.now() - new Date(t).getTime()) / 3600000; }
+
+async function listeYukle() {
+  const govde = document.getElementById("liste");
+  try {
+    const r = await fetch("/api/noktalar");
+    const noktalar = await r.json();
+    govde.innerHTML = noktalar.map(n => {
+      const kritik = !n.son_bildirim || saatFarki(n.son_bildirim) > KRITIK_SAAT;
+      const sure = n.son_bildirim ? Math.round(saatFarki(n.son_bildirim)) + " sa önce" : "yok";
+      return `<tr class="${kritik ? "kritik" : ""}">
+        <td>${n.ad}</td><td>${n.tur}</td><td>${n.durum || "-"}</td><td>${sure}</td>
+        <td><a href="/api/noktalar/${n.id}/qr" target="_blank">QR</a></td></tr>`;
+    }).join("");
+  } catch (e) {
+    govde.innerHTML = "<tr><td colspan='5'>Liste alınamadı.</td></tr>";
+  }
+}
+
+async function raporYukle() {
+  const p = document.getElementById("rapor");
+  try {
+    const r = await fetch("/api/rapor", { headers: yetki() });
+    if (!r.ok) throw new Error();
+    const v = await r.json();
+    p.textContent = `Toplam nokta: ${v.toplam} | Kritik: ${v.kritik} | Son 24 saatteki bildirim: ${v.bildirim_24s}`;
+  } catch (e) {
+    p.textContent = "Rapor alınamadı.";
+  }
+}
+
+if (token) panelAc();
+</script>
+</body>
+</html>
