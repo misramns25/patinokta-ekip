@@ -23,8 +23,15 @@ body {
 h1 { margin: 4px 0 0; font-size: 1.6rem; }
 .soluk { margin: 2px 0 0; color: #777; }
 
+.durumlar { display: grid; gap: 10px; margin: 16px 0; }
+.durumlar.iki { grid-template-columns: 1fr 1fr; }
+.durum-ad { font-size: 0.9rem; font-weight: 600; opacity: 0.85; }
+.satir { margin-bottom: 14px; }
+.satir-baslik { margin: 0 0 6px; font-weight: 600; font-size: 0.95rem; color: #555; }
+.satir .btn-doldurdum { margin-top: 8px; padding: 12px 8px; font-size: 1rem; }
+
 .durum {
-  margin: 16px 0;
+  margin: 0;
   padding: 14px;
   border-radius: 12px;
   font-size: 1.15rem;

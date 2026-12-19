@@ -9,10 +9,10 @@ from sqlalchemy.orm import Session
 
 from auth import istege_bagli_kullanici
 from database import get_db
-from durum import kap_durumu
+from durum import ARIZA_TURLERI, KAP_ICERIKLERI, kap_durumu
 from models import Bildirim, Kap, Kullanici, Lokasyon, simdi_utc
 from qr import etiket_png
-from schemas import AcikAriza, BildirimIstek, BildirimYanit, KapOzet, KapYanit, LokasyonYanit
+from schemas import AcikAriza, BildirimIstek, BildirimYanit, IcerikYanit, KapOzet, KapYanit, LokasyonYanit
 
 router = APIRouter(prefix="/api", tags=["herkese açık"])
 
@@ -44,6 +44,8 @@ def kap_ozet(db: Session, kap: Kap) -> KapOzet:
         enlem=kap.enlem,
         boylam=kap.boylam,
         doluluk=d.doluluk,
+        mama=d.icerik("mama").doluluk if d.icerik("mama") else None,
+        su=d.icerik("su").doluluk if d.icerik("su") else None,
         durum=d.harita_durumu,
         son_bildirim=d.son_bildirim,
         son_doldurulma=d.son_doldurulma,
@@ -75,6 +77,8 @@ def kap_getir(kod: str, db: Session = Depends(get_db)):
         doluluk=d.doluluk,
         son_guncelleme=d.son_doluluk_tarihi,
         son_doldurulma=d.son_doldurulma,
+        icerikler=[IcerikYanit(icerik=i.icerik, doluluk=i.doluluk, son_guncelleme=i.son_guncelleme,
+                               son_doldurulma=i.son_doldurulma) for i in d.icerikler],
         acik_arizalar=[AcikAriza(tur=a.tur, tarih=a.tarih) for a in d.acik_arizalar],
     )
 
@@ -100,10 +104,26 @@ def bildirim_yap(
     kap = kap_bul(db, kod)
     iz = cihaz_izi(request)
 
+    # Mama ve su ayrı takip edilir: doluluk bildiriminde içerik belirlenir
+    gecerli = KAP_ICERIKLERI.get(kap.tur, ("mama",))
+    if veri.tur in ARIZA_TURLERI:
+        icerik = None                      # arıza kabın tamamı için
+    elif veri.icerik is None:
+        if len(gecerli) > 1:
+            raise HTTPException(status_code=422, detail="Bu kapta mama ve su var; hangisini bildirdiğinizi seçin")
+        icerik = gecerli[0]
+    elif veri.icerik not in gecerli:
+        raise HTTPException(status_code=400, detail=f"Bu kap yalnızca {gecerli[0]} kabı")
+    else:
+        icerik = veri.icerik
+
+    # Aynı cihaz aynı kabın aynı içeriği (ya da arızası) için 10 dakikada bir bildirim yapabilir
+    ayni_konu = Bildirim.icerik.is_(None) if icerik is None else Bildirim.icerik == icerik
     yakin_zamanda = db.scalar(
         select(Bildirim.id).where(
             Bildirim.kap_id == kap.id,
             Bildirim.cihaz_izi == iz,
+            ayni_konu,
             Bildirim.tarih > simdi_utc() - SPAM_SURESI,
         )
     )
@@ -111,14 +131,15 @@ def bildirim_yap(
         raise HTTPException(status_code=429, detail="Bu kap için 10 dakika içinde tekrar bildirim yapamazsınız")
 
     bildirim = Bildirim(
-        kap_id=kap.id, tur=veri.tur, not_metni=veri.not_metni, cihaz_izi=iz,
+        kap_id=kap.id, tur=veri.tur, icerik=icerik, not_metni=veri.not_metni, cihaz_izi=iz,
         kullanici_id=kullanici.id if kullanici else None,   # PK-26: girişliyse hesaba yazılır
     )
     db.add(bildirim)
     db.commit()
     db.refresh(bildirim)
+    ad = {"mama": "Mamayı", "su": "Suyu"}.get(icerik, "Kabı")
     mesaj = (
-        "Teşekkürler, kabı doldurduğun için! 🐾"
+        f"Teşekkürler, {ad.lower()} doldurduğun için! 🐾"
         if veri.tur == "dolduruldu"
         else "Teşekkürler! Bildiriminiz alındı."
     )

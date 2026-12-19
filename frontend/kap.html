@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PatiKap – Mama Kabı</title>
+  <title>PatiKap – Mama ve Su Kabı</title>
   <link rel="stylesheet" href="/static/css/kap.css">
 </head>
 <body>
@@ -14,23 +14,23 @@
       <p id="kap-yer" class="soluk"></p>
     </header>
 
-    <section id="durum-kutu" class="durum durum-bilinmiyor">
-      <span id="durum-metin">Durum alınıyor…</span>
-      <small id="durum-zaman"></small>
-    </section>
+    <!-- Mama ve su için ayrı durum kutuları (kap.js doldurur) -->
+    <section id="durumlar" class="durumlar" aria-live="polite"></section>
 
     <p id="ariza-uyari" class="ariza" hidden></p>
 
     <section id="butonlar">
       <p class="soru">Kabı nasıl gördün?</p>
-      <div class="izgara">
-        <button data-tur="dolu" class="btn btn-dolu">🟢 Dolu</button>
-        <button data-tur="bos" class="btn btn-bos">🔴 Boş</button>
-        <button data-tur="kirik" class="btn btn-ariza">⚠️ Kırık</button>
-        <button data-tur="kirli" class="btn btn-ariza">🧽 Kirli</button>
-      </div>
+      <!-- Mama / su satırları (kap.js doldurur) -->
+      <div id="icerik-satirlari"></div>
 
-      <button data-tur="dolduruldu" id="doldurdum" class="btn btn-doldurdum">🥣 Ben doldurdum</button>
+      <div class="satir">
+        <p class="satir-baslik">Kapta sorun var mı?</p>
+        <div class="izgara">
+          <button data-tur="kirik" class="btn btn-ariza">⚠️ Kırık</button>
+          <button data-tur="kirli" class="btn btn-ariza">🧽 Kirli</button>
+        </div>
+      </div>
 
       <div id="not-alani" hidden>
         <label for="not">Kısa not (isteğe bağlı)</label>

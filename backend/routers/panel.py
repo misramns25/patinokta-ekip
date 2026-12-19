@@ -19,14 +19,17 @@ router = APIRouter(prefix="/api", tags=["belediye paneli"], dependencies=[Depend
 def rapor(db: Session = Depends(get_db)):
     kaplar = db.scalars(select(Kap).where(Kap.aktif.is_(True))).all()
     sayac = {"dolu": 0, "bos": 0, "bilinmiyor": 0}
-    ariza = kritik = 0
+    ariza = kritik = mama_bos = su_bos = 0
     for kap in kaplar:
         d = kap_durumu(db, kap)
         sayac[d.doluluk] += 1
+        mama_bos += bool(d.icerik("mama") and d.icerik("mama").doluluk == "bos")
+        su_bos += bool(d.icerik("su") and d.icerik("su").doluluk == "bos")
         ariza += bool(d.acik_arizalar)
         kritik += d.kritik
     son_24s = db.scalar(select(func.count(Bildirim.id)).where(Bildirim.tarih > simdi_utc() - timedelta(hours=24)))
-    return Rapor(toplam_kap=len(kaplar), acik_ariza=ariza, kritik=kritik, bildirim_24s=son_24s, **sayac)
+    return Rapor(toplam_kap=len(kaplar), acik_ariza=ariza, kritik=kritik, bildirim_24s=son_24s,
+                 mama_bos=mama_bos, su_bos=su_bos, **sayac)
 
 
 @router.get("/panel/arizalar", response_model=list[ArizaKaydi])

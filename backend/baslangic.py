@@ -8,7 +8,7 @@
 import logging
 import os
 
-from sqlalchemy import select
+from sqlalchemy import inspect, select, text
 
 from auth import sifre_hashle
 from database import Base, SessionLocal, engine
@@ -34,8 +34,18 @@ ORNEK_KAPLAR = [
 ]
 
 
+def sutunlari_guncelle() -> None:
+    """Var olan tablolara sonradan eklenen sütunları ekler (basit geçiş)."""
+    sutunlar = {s["name"] for s in inspect(engine).get_columns("bildirim")}
+    if "icerik" not in sutunlar:
+        with engine.begin() as baglanti:
+            baglanti.execute(text("ALTER TABLE bildirim ADD COLUMN icerik VARCHAR(5)"))
+        log.info("bildirim.icerik sütunu eklendi")
+
+
 def hazirla() -> None:
     Base.metadata.create_all(engine)
+    sutunlari_guncelle()
     with SessionLocal() as db:
         if db.scalar(select(Lokasyon.id).limit(1)) is None:
             for ad, kod_on, enlem, boylam in BOLGELER:

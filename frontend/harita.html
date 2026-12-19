@@ -82,11 +82,13 @@
         sayac[k.durum]++;
         const r = DURUMLAR[k.durum];
         const doldurma = k.son_doldurulma ? `<br>Son doldurulma: ${zamanMetni(k.son_doldurulma)}` : "";
+        const icerik = [k.mama && `🍖 Mama: <b>${DURUMLAR[k.mama].etiket}</b>`, k.su && `💧 Su: <b>${DURUMLAR[k.su].etiket}</b>`]
+          .filter(Boolean).join("<br>");
         L.circleMarker([k.enlem, k.boylam], {
           radius: 11, color: "#fff", weight: 2, fillColor: r.renk, fillOpacity: 0.95,
         }).bindPopup(
           `<div class="popup-baslik">${esc(k.kod)} · ${esc(k.aciklama)}</div>` +
-          `${esc(k.lokasyon)}<br>Tür: ${TURLER[k.tur]}<br>Durum: <b>${r.etiket}</b>` +
+          `${esc(k.lokasyon)}<br>Tür: ${TURLER[k.tur]}<br>Harita rengi: <b>${r.etiket}</b><br>${icerik}` +
           `<br>Son bildirim: ${zamanMetni(k.son_bildirim)}${doldurma}` +
           `<br><a class="popup-link" href="/kap/${encodeURIComponent(k.kod)}">Bildirim yap →</a>`
         ).addTo(katman);

@@ -213,7 +213,7 @@ def test_kap_ekle_gecersiz_bolge_404():
 
 # ---------- Sayfalar ----------
 @pytest.mark.parametrize("yol,icerik", [
-    ("/kap/HB-001", "Ben doldurdum"), ("/harita", "PatiKap"), ("/panel", "Belediye Paneli"),
+    ("/kap/HB-001", "Kapta sorun var mı?"), ("/harita", "PatiKap"), ("/panel", "Belediye Paneli"),
     ("/", "Nasıl çalışır?"), ("/gonullu", "Gönüllü ol"),
 ])
 def test_sayfalar_aciliyor(yol, icerik):
@@ -325,3 +325,73 @@ def test_kap_kaldirilinca_listeden_cikar_gecmis_kalir():
     with SessionLocal() as db:
         assert db.query(Bildirim).filter_by(kap_id=1).count() == 1
     assert istemci().patch("/api/kap/HB-002/pasif", headers=gonullu_basligi()).status_code == 403
+
+
+# ---------- Mama ve su ayrı takip ----------
+def mama_su_kabi_ekle(kod="HB-009"):
+    with SessionLocal() as db:
+        db.add(Kap(kod=kod, lokasyon_id=1, aciklama="Spor alanı", tur="mama_su", enlem=38.383, boylam=27.184))
+        db.commit()
+
+
+def test_mama_su_kabinda_icerik_secilmeli():
+    mama_su_kabi_ekle()
+    r = istemci().post("/api/kap/HB-009/bildirim", json={"tur": "bos"})
+    assert r.status_code == 422
+    assert istemci().post("/api/kap/HB-009/bildirim", json={"tur": "bos", "icerik": "su"}).status_code == 201
+
+
+def test_mama_ve_su_ayri_hesaplanir():
+    mama_su_kabi_ekle()
+    istemci("1.1.1.1").post("/api/kap/HB-009/bildirim", json={"tur": "dolu", "icerik": "mama"})
+    istemci("2.2.2.2").post("/api/kap/HB-009/bildirim", json={"tur": "bos", "icerik": "su"})
+    veri = istemci().get("/api/kap/HB-009").json()
+    durumlar = {i["icerik"]: i["doluluk"] for i in veri["icerikler"]}
+    assert durumlar == {"mama": "dolu", "su": "bos"}
+    assert veri["doluluk"] == "bos"          # biri boşsa kap boş görünür
+    kap = next(k for k in istemci().get("/api/kaplar").json() if k["kod"] == "HB-009")
+    assert (kap["mama"], kap["su"], kap["durum"]) == ("dolu", "bos", "bos")
+
+
+def test_suyu_doldurmak_mamayi_etkilemez():
+    mama_su_kabi_ekle()
+    istemci("1.1.1.1").post("/api/kap/HB-009/bildirim", json={"tur": "bos", "icerik": "mama"})
+    istemci("2.2.2.2").post("/api/kap/HB-009/bildirim", json={"tur": "bos", "icerik": "su"})
+    r = istemci("3.3.3.3").post("/api/kap/HB-009/bildirim", json={"tur": "dolduruldu", "icerik": "su"})
+    assert "Suyu" in r.json()["mesaj"] or "suyu" in r.json()["mesaj"]
+    durumlar = {i["icerik"]: i["doluluk"] for i in istemci().get("/api/kap/HB-009").json()["icerikler"]}
+    assert durumlar == {"mama": "bos", "su": "dolu"}
+
+
+def test_ayni_cihaz_mama_ve_suyu_ayri_bildirebilir_ama_ayni_icerigi_tekrar_edemez():
+    mama_su_kabi_ekle()
+    c = istemci("5.5.5.5")
+    assert c.post("/api/kap/HB-009/bildirim", json={"tur": "bos", "icerik": "mama"}).status_code == 201
+    assert c.post("/api/kap/HB-009/bildirim", json={"tur": "bos", "icerik": "su"}).status_code == 201
+    assert c.post("/api/kap/HB-009/bildirim", json={"tur": "kirli"}).status_code == 201
+    assert c.post("/api/kap/HB-009/bildirim", json={"tur": "dolu", "icerik": "mama"}).status_code == 429
+
+
+def test_tek_turlu_kaba_yanlis_icerik_reddedilir():
+    # HB-001 yalnızca mama kabı
+    assert istemci().post("/api/kap/HB-001/bildirim", json={"tur": "bos", "icerik": "su"}).status_code == 400
+    veri = istemci().get("/api/kap/HB-001").json()
+    assert [i["icerik"] for i in veri["icerikler"]] == ["mama"]
+
+
+def test_rapor_mama_ve_su_bos_sayilari():
+    mama_su_kabi_ekle()
+    istemci("1.1.1.1").post("/api/kap/HB-009/bildirim", json={"tur": "bos", "icerik": "su"})
+    istemci("2.2.2.2").post("/api/kap/HB-001/bildirim", json={"tur": "bos"})
+    v = istemci().get("/api/panel/rapor", headers=belediye_basligi()).json()
+    assert (v["mama_bos"], v["su_bos"]) == (1, 1)
+
+
+def test_eski_icerigsiz_bildirim_tum_iceriklere_uygulanir():
+    mama_su_kabi_ekle()
+    with SessionLocal() as db:
+        kap = db.query(Kap).filter_by(kod="HB-009").one()
+        db.add(Bildirim(kap_id=kap.id, tur="dolu", cihaz_izi="eski"))
+        db.commit()
+    durumlar = {i["icerik"]: i["doluluk"] for i in istemci().get("/api/kap/HB-009").json()["icerikler"]}
+    assert durumlar == {"mama": "dolu", "su": "dolu"}

@@ -1,11 +1,12 @@
 // QR'dan açılan kap sayfası: /kap/HB-001
+// Mama ve su ayrı takip edilir: mama+su kabında iki ayrı durum ve iki buton satırı vardır.
 const kod = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "");
 
-const DURUM_METNI = {
-  dolu: "Kap dolu 🟢",
-  bos: "Kap boş 🔴",
-  bilinmiyor: "Durum bilinmiyor",
+const ICERIK = {
+  mama: { simge: "🍖", ad: "Mama", doldur: "Mamayı doldurdum" },
+  su:   { simge: "💧", ad: "Su",   doldur: "Suyu doldurdum" },
 };
+const DOLULUK_METNI = { dolu: "Dolu 🟢", bos: "Boş 🔴", bilinmiyor: "Bilinmiyor" };
 const ARIZA_METNI = { kirik: "kırık", kirli: "kirli" };
 
 const $ = (id) => document.getElementById(id);
@@ -18,28 +19,68 @@ function mesajGoster(metin, hata = false) {
   m.hidden = false;
 }
 
+// PK-28: Gönüllü giriş yaptıysa bildirim onun hesabına yazılır
+function basliklar(ek = {}) {
+  const token = gonulluToken();
+  return token ? { ...ek, Authorization: `Bearer ${token}` } : ek;
+}
+
+function durumKutulari(kap) {
+  $("durumlar").innerHTML = kap.icerikler.map((i) => {
+    const bilgi = ICERIK[i.icerik];
+    const satirlar = [];
+    if (i.son_guncelleme) satirlar.push(`Son bildirim: ${zamanMetni(i.son_guncelleme)}`);
+    if (i.son_doldurulma) satirlar.push(`Son doldurulma: ${zamanMetni(i.son_doldurulma)}`);
+    return `<div class="durum durum-${i.doluluk}">
+        <span class="durum-ad">${bilgi.simge} ${bilgi.ad}</span>
+        <span class="durum-metin">${DOLULUK_METNI[i.doluluk]}</span>
+        <small>${satirlar.join(" · ")}</small>
+      </div>`;
+  }).join("");
+  $("durumlar").classList.toggle("iki", kap.icerikler.length > 1);
+}
+
+function butonSatirlari(kap) {
+  $("icerik-satirlari").innerHTML = kap.icerikler.map((i) => {
+    const bilgi = ICERIK[i.icerik];
+    return `<div class="satir">
+        <p class="satir-baslik">${bilgi.simge} ${bilgi.ad}</p>
+        <div class="izgara">
+          <button class="btn btn-dolu" data-tur="dolu" data-icerik="${i.icerik}">🟢 Dolu</button>
+          <button class="btn btn-bos" data-tur="bos" data-icerik="${i.icerik}">🔴 Boş</button>
+        </div>
+        <button class="btn btn-doldurdum ${i.doluluk === "bos" ? "vurgu" : ""}"
+                data-tur="dolduruldu" data-icerik="${i.icerik}">🥣 ${bilgi.doldur}</button>
+      </div>`;
+  }).join("");
+  $("icerik-satirlari").querySelectorAll("[data-tur]").forEach((b) => {
+    b.addEventListener("click", () => {
+      $("not-alani").hidden = true;
+      seciliIsaretle(b);
+      bildirimGonder(b.dataset.tur, null, b.dataset.icerik);   // doluluk tek dokunuşla gider
+    });
+  });
+}
+
+function seciliIsaretle(buton) {
+  document.querySelectorAll("[data-tur]").forEach((b) => b.classList.remove("secili"));
+  buton.classList.add("secili");
+}
+
 async function kapYukle() {
-  const yanit = await fetch(`/api/kap/${encodeURIComponent(kod)}`);
-  if (!yanit.ok) {
+  let kap;
+  try {
+    kap = await apiGetir(`/api/kap/${encodeURIComponent(kod)}`);
+  } catch {
     $("kap-kod").textContent = "Kap bulunamadı";
     $("butonlar").hidden = true;
-    $("durum-kutu").hidden = true;
+    $("durumlar").hidden = true;
     return;
   }
-  const kap = await yanit.json();
   $("kap-kod").textContent = kap.kod;
   $("kap-yer").textContent = [kap.lokasyon, kap.aciklama, TURLER[kap.tur] + " kabı"].filter(Boolean).join(" · ");
-
-  const kutu = $("durum-kutu");
-  kutu.className = `durum durum-${kap.doluluk}`;
-  $("durum-metin").textContent = DURUM_METNI[kap.doluluk];
-  const satirlar = [];
-  if (kap.son_guncelleme) satirlar.push(`Son bildirim: ${zamanMetni(kap.son_guncelleme)}`);
-  if (kap.son_doldurulma) satirlar.push(`Son doldurulma: ${zamanMetni(kap.son_doldurulma)} 🥣`);
-  $("durum-zaman").textContent = satirlar.join(" · ");
-
-  // Kap boşsa "Ben doldurdum" butonu dikkat çeksin
-  $("doldurdum").classList.toggle("vurgu", kap.doluluk === "bos");
+  durumKutulari(kap);
+  butonSatirlari(kap);
 
   const uyari = $("ariza-uyari");
   if (kap.acik_arizalar.length) {
@@ -49,12 +90,6 @@ async function kapYukle() {
   } else {
     uyari.hidden = true;
   }
-}
-
-// PK-28: Gönüllü giriş yaptıysa bildirim onun hesabına yazılır
-function basliklar(ek = {}) {
-  const token = gonulluToken();
-  return token ? { ...ek, Authorization: `Bearer ${token}` } : ek;
 }
 
 // PK-28: Kırık/kirli bildiriminden sonra seçilen fotoğrafı yükle (PK-25 servisi)
@@ -71,17 +106,17 @@ async function fotoGonder(bildirimId) {
   return ` Fotoğraf eklenemedi: ${veri.detail || "bilinmeyen hata"}.`;
 }
 
-async function bildirimGonder(tur, notMetni) {
+async function bildirimGonder(tur, notMetni, icerik = null) {
   document.querySelectorAll(".btn").forEach((b) => (b.disabled = true));
   try {
     const yanit = await fetch(`/api/kap/${encodeURIComponent(kod)}/bildirim`, {
       method: "POST",
       headers: basliklar({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ tur, not_metni: notMetni || null }),
+      body: JSON.stringify({ tur, icerik, not_metni: notMetni || null }),
     });
     const veri = await yanit.json();
     if (yanit.status === 429) {
-      mesajGoster("Bu kap için az önce bildirim yaptın. 10 dakika sonra tekrar deneyebilirsin.", true);
+      mesajGoster("Bunu az önce bildirdin. 10 dakika sonra tekrar deneyebilirsin.", true);
     } else if (!yanit.ok) {
       mesajGoster(veri.detail || "Bir hata oluştu, tekrar dene.", true);
     } else {
@@ -89,20 +124,7 @@ async function bildirimGonder(tur, notMetni) {
       mesajGoster(veri.mesaj + fotoSonucu);
       $("not-alani").hidden = true;
       $("foto").value = "";
-      await // Giriş yapmış gönüllüyü selamla
-(async () => {
-  if (!gonulluToken()) return;
-  try {
-    const ben = await apiGetir("/api/auth/ben", { headers: basliklar() });
-    $("selam").textContent = `👋 ${ben.ad}`;
-    $("gonullu-baglanti").textContent = "📋 Bildirimlerim";
-    $("gonullu-baglanti").href = "/gonullu";
-  } catch {
-    gonulluTokenKaydet("");
-  }
-})();
-
-kapYukle();
+      await kapYukle();
     }
   } catch {
     mesajGoster("Bağlantı hatası. İnternetini kontrol edip tekrar dene.", true);
@@ -111,21 +133,15 @@ kapYukle();
   }
 }
 
-document.querySelectorAll("[data-tur]").forEach((buton) => {
+// Arıza butonları: önce not ve fotoğraf sorulur
+document.querySelectorAll(".btn-ariza").forEach((buton) => {
   buton.addEventListener("click", () => {
-    document.querySelectorAll("[data-tur]").forEach((b) => b.classList.remove("secili"));
-    buton.classList.add("secili");
+    seciliIsaretle(buton);
     secilenTur = buton.dataset.tur;
-    if (secilenTur === "kirik" || secilenTur === "kirli") {
-      $("not-alani").hidden = false;   // arızada not sorulur
-      $("not").focus();
-    } else {
-      $("not-alani").hidden = true;
-      bildirimGonder(secilenTur);      // dolu/boş tek dokunuşla gider
-    }
+    $("not-alani").hidden = false;
+    $("not").focus();
   });
 });
-
 $("gonder").addEventListener("click", () => bildirimGonder(secilenTur, $("not").value.trim()));
 
 // Giriş yapmış gönüllüyü selamla

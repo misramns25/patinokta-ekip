@@ -42,6 +42,7 @@ CREATE TABLE bildirim (
     kullanici_id  INT REFERENCES kullanici(id),       -- anonim bildirimde boş
     tur           VARCHAR(20) NOT NULL
                   CHECK (tur IN ('bos', 'dolu', 'kirik', 'kirli', 'dolduruldu')),
+    icerik        VARCHAR(5) CHECK (icerik IN ('mama', 'su')),  -- doluluk bildiriminde mama mı su mu
     not_metni     TEXT,
     foto_yolu     VARCHAR(255),
     cihaz_izi     VARCHAR(64),                        -- IP'nin SHA-256 özeti

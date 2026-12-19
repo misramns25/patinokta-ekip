@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, EmailStr, Field
 
 BildirimTuru = Literal["bos", "dolu", "kirik", "kirli", "dolduruldu"]
+Icerik = Literal["mama", "su"]
 DolulukDurumu = Literal["dolu", "bos", "bilinmiyor"]
 HaritaDurumu = Literal["dolu", "bos", "bilinmiyor", "ariza", "kritik"]
 KapTuru = Literal["mama", "su", "mama_su"]
@@ -12,6 +13,7 @@ KapTuru = Literal["mama", "su", "mama_su"]
 # ---------- Bildirim ----------
 class BildirimIstek(BaseModel):
     tur: BildirimTuru
+    icerik: Icerik | None = None   # mama+su kabında doluluk bildirimi için zorunlu
     not_metni: str | None = Field(default=None, max_length=500)
 
 
@@ -26,6 +28,13 @@ class AcikAriza(BaseModel):
 
 
 # ---------- Kap ----------
+class IcerikYanit(BaseModel):
+    icerik: Icerik
+    doluluk: DolulukDurumu
+    son_guncelleme: datetime | None
+    son_doldurulma: datetime | None
+
+
 class KapYanit(BaseModel):
     """QR sayfasının gösterdiği tek kap."""
     kod: str
@@ -35,6 +44,7 @@ class KapYanit(BaseModel):
     doluluk: DolulukDurumu
     son_guncelleme: datetime | None
     son_doldurulma: datetime | None
+    icerikler: list[IcerikYanit]
     acik_arizalar: list[AcikAriza]
 
 
@@ -48,6 +58,8 @@ class KapOzet(BaseModel):
     enlem: float | None
     boylam: float | None
     doluluk: DolulukDurumu
+    mama: DolulukDurumu | None   # kapta mama yoksa boş (None)
+    su: DolulukDurumu | None
     durum: HaritaDurumu
     son_bildirim: datetime | None
     son_doldurulma: datetime | None
@@ -101,6 +113,7 @@ class BenimBildirimim(BaseModel):
     kap_aciklama: str | None
     lokasyon: str
     tur: str
+    icerik: str | None
     tarih: datetime
 
 
@@ -110,6 +123,8 @@ class Rapor(BaseModel):
     dolu: int
     bos: int
     bilinmiyor: int
+    mama_bos: int
+    su_bos: int
     acik_ariza: int
     kritik: int
     bildirim_24s: int

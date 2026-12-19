@@ -123,7 +123,7 @@
           ? gecmis.map((g) => `<tr>
               <td><a href="/kap/${encodeURIComponent(g.kap_kod)}"><b>${esc(g.kap_kod)}</b></a></td>
               <td>${esc(g.lokasyon)}<br><small>${esc(g.kap_aciklama)}</small></td>
-              <td>${TUR_ADI[g.tur] || esc(g.tur)}</td>
+              <td>${TUR_ADI[g.tur] || esc(g.tur)}${g.icerik ? ` <small>(${g.icerik === "su" ? "💧 su" : "🍖 mama"})</small>` : ""}</td>
               <td>${zamanMetni(g.tarih)}</td></tr>`).join("")
           : `<tr><td colspan="4" class="bos-durum">Henüz bildirim yok. Parkta bir kabın QR'ını okutarak başla!</td></tr>`;
         $("form-kart").classList.add("gizli");

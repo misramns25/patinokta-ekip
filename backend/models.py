@@ -55,6 +55,7 @@ class Bildirim(Base):
     kap_id: Mapped[int] = mapped_column(ForeignKey("kap.id"))
     kullanici_id: Mapped[int | None] = mapped_column(ForeignKey("kullanici.id"))
     tur: Mapped[str] = mapped_column(String(20))  # bos | dolu | kirik | kirli | dolduruldu
+    icerik: Mapped[str | None] = mapped_column(String(5))  # mama | su (doluluk bildirimlerinde)
     not_metni: Mapped[str | None] = mapped_column(Text)
     foto_yolu: Mapped[str | None] = mapped_column(String(255))
     cihaz_izi: Mapped[str | None] = mapped_column(String(64))

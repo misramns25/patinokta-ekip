@@ -49,6 +49,6 @@ def benim_bildirimlerim(kullanici: Kullanici = Depends(mevcut_kullanici), db: Se
     ).all()
     return [
         BenimBildirimim(kap_kod=b.kap.kod, kap_aciklama=b.kap.aciklama, lokasyon=b.kap.lokasyon.ad,
-                        tur=b.tur, tarih=b.tarih)
+                        tur=b.tur, icerik=b.icerik, tarih=b.tarih)
         for b in kayitlar
     ]

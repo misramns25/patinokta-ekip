@@ -34,7 +34,9 @@
 | 🔴 Boş | Kap doldurulmalı | Gönüllülere |
 | ⚠️ Kırık | Kap değiştirilmeli | Belediyenin arıza listesine |
 | 🧽 Kirli | Kap temizlenmeli | Belediyenin arıza listesine |
-| 🥣 Ben doldurdum | Kabı az önce doldurdum | Kap dolu görünür, "son doldurulma" zamanı sayfada yazar |
+| 🥣 Mamayı / Suyu doldurdum | Kabı az önce doldurdum | O içerik dolu görünür, "son doldurulma" zamanı sayfada yazar |
+
+**Mama ve su ayrı takip edilir.** Mama+su kabında QR sayfası iki ayrı durum kutusu ve iki ayrı buton satırı gösterir (🍖 Mama, 💧 Su). Biri boşsa kap haritada boş görünür; panel "Mama bitmiş" ve "Su bitmiş" sayılarını ayrı verir.
 
 **Amaçlar:**
 
@@ -188,7 +190,7 @@ Kabın anlık durumu ayrı bir sütunda tutulmaz; `backend/durum.py` bildirimler
 | Metot | Adres | Yetki | İşlev |
 |---|---|---|---|
 | GET | `/api/kap/{kod}` | Herkes | Kap bilgisi, doluluk, son doldurulma, açık arızalar |
-| POST | `/api/kap/{kod}/bildirim` | Herkes | `bos`, `dolu`, `kirik`, `kirli` veya `dolduruldu` (Ben doldurdum) |
+| POST | `/api/kap/{kod}/bildirim` | Herkes | `bos`, `dolu`, `kirik`, `kirli` veya `dolduruldu`; doluluk bildiriminde `icerik`: `mama` / `su` (mama+su kabında zorunlu) |
 | GET | `/api/kaplar` | Herkes | Harita için tüm kaplar, konumları ve renk durumu |
 | GET | `/api/lokasyonlar` | Herkes | Bölgeler ve harita merkezleri |
 | GET | `/api/kap/{kod}/qr` | Herkes | Yazdırılabilir QR etiketi (PNG) |
@@ -201,7 +203,7 @@ Kabın anlık durumu ayrı bir sütunda tutulmaz; `backend/durum.py` bildirimler
 
 **İş kuralları** (`backend/durum.py`, `backend/routers/kap.py`)
 
-- Aynı cihaz aynı kaba 10 dakikada en fazla 1 bildirim yapabilir (cihaz, IP'nin SHA-256 özetiyle tanınır; ham IP saklanmaz).
+- Aynı cihaz aynı kabın aynı içeriği (mama, su ya da arıza) için 10 dakikada en fazla 1 bildirim yapabilir (cihaz, IP'nin SHA-256 özetiyle tanınır; ham IP saklanmaz).
 - "Dolu" veya "Ben doldurdum" bilgisi 24 saatten eskiyse kap "bilinmiyor" görünür.
 - Son bildirimi 48 saatten eski olan kap **kritik** sayılır; hiç bildirimi olmayan yeni kap "bilinmiyor" (gri) görünür.
 - Haritadaki renk önceliği: kritik › kırık/kirli › boş › dolu › bilinmiyor.

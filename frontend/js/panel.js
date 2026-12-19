@@ -78,7 +78,8 @@ async function panelAc() {
 async function raporYukle() {
   const v = await yetkiliApi("/api/panel/rapor");
   const kutular = [
-    ["Toplam kap", v.toplam_kap], ["Dolu", v.dolu], ["Boş", v.bos], ["Bilinmiyor", v.bilinmiyor],
+    ["Toplam kap", v.toplam_kap], ["Dolu", v.dolu], ["Boş", v.bos], ["Mama bitmiş", v.mama_bos],
+    ["Su bitmiş", v.su_bos], ["Bilinmiyor", v.bilinmiyor],
     ["Açık arıza", v.acik_ariza], ["Kritik", v.kritik], ["Son 24 saat bildirim", v.bildirim_24s],
   ];
   $("rapor").innerHTML = kutular.map(([ad, s]) => `<div class="sayi"><strong>${s}</strong><span>${ad}</span></div>`).join("");
@@ -198,7 +199,7 @@ async function listeYukle() {
         <td><a href="/kap/${encodeURIComponent(k.kod)}" target="_blank"><b>${esc(k.kod)}</b></a></td>
         <td>${esc(k.lokasyon)}<br><small>${esc(k.aciklama)}</small></td>
         <td>${TURLER[k.tur]}</td>
-        <td>${rozet(k.durum)}</td>
+        <td>${rozet(k.durum)}${k.mama ? `<br><small>🍖 ${DURUMLAR[k.mama].etiket}</small>` : ""}${k.su ? `<br><small>💧 ${DURUMLAR[k.su].etiket}</small>` : ""}</td>
         <td>${zamanMetni(k.son_bildirim)}</td>
         <td>${k.son_doldurulma ? zamanMetni(k.son_doldurulma) : "–"}</td>
         <td><a href="/api/kap/${encodeURIComponent(k.kod)}/qr" target="_blank">QR</a></td>
