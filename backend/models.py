@@ -1,0 +1,64 @@
+from datetime import datetime, timezone
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from database import Base
+
+
+def simdi_utc() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+class Lokasyon(Base):
+    __tablename__ = "lokasyon"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ad: Mapped[str] = mapped_column(String(100))
+    kod_on: Mapped[str] = mapped_column(String(5), unique=True)  # ör. HB
+    enlem: Mapped[float | None] = mapped_column(Numeric(9, 6, asdecimal=False))
+    boylam: Mapped[float | None] = mapped_column(Numeric(9, 6, asdecimal=False))
+
+    kaplar: Mapped[list["Kap"]] = relationship(back_populates="lokasyon")
+
+
+class Kap(Base):
+    __tablename__ = "kap"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kod: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    lokasyon_id: Mapped[int] = mapped_column(ForeignKey("lokasyon.id"))
+    aciklama: Mapped[str | None] = mapped_column(String(200))
+    tur: Mapped[str] = mapped_column(String(10), default="mama")  # mama | su | mama_su
+    enlem: Mapped[float | None] = mapped_column(Numeric(9, 6, asdecimal=False))
+    boylam: Mapped[float | None] = mapped_column(Numeric(9, 6, asdecimal=False))
+    aktif: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    lokasyon: Mapped[Lokasyon] = relationship(back_populates="kaplar")
+    bildirimler: Mapped[list["Bildirim"]] = relationship(back_populates="kap")
+
+
+class Kullanici(Base):
+    __tablename__ = "kullanici"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ad: Mapped[str] = mapped_column(String(100))
+    email: Mapped[str] = mapped_column(String(150), unique=True)
+    sifre_hash: Mapped[str] = mapped_column(String(255))
+    rol: Mapped[str] = mapped_column(String(20))  # gonullu | belediye
+
+
+class Bildirim(Base):
+    __tablename__ = "bildirim"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kap_id: Mapped[int] = mapped_column(ForeignKey("kap.id"))
+    kullanici_id: Mapped[int | None] = mapped_column(ForeignKey("kullanici.id"))
+    tur: Mapped[str] = mapped_column(String(20))  # bos | dolu | kirik | kirli | dolduruldu
+    not_metni: Mapped[str | None] = mapped_column(Text)
+    foto_yolu: Mapped[str | None] = mapped_column(String(255))
+    cihaz_izi: Mapped[str | None] = mapped_column(String(64))
+    durum: Mapped[str] = mapped_column(String(20), default="acik")  # acik | cozuldu
+    tarih: Mapped[datetime] = mapped_column(DateTime, default=simdi_utc, server_default=func.now())
+
+    kap: Mapped[Kap] = relationship(back_populates="bildirimler")

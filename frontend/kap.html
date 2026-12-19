@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PatiKap – Mama Kabı</title>
+  <link rel="stylesheet" href="/static/css/kap.css">
+</head>
+<body>
+  <main class="kart">
+    <header>
+      <p class="marka">🐾 PatiKap</p>
+      <h1 id="kap-kod">Yükleniyor…</h1>
+      <p id="kap-yer" class="soluk"></p>
+    </header>
+
+    <section id="durum-kutu" class="durum durum-bilinmiyor">
+      <span id="durum-metin">Durum alınıyor…</span>
+      <small id="durum-zaman"></small>
+    </section>
+
+    <p id="ariza-uyari" class="ariza" hidden></p>
+
+    <section id="butonlar">
+      <p class="soru">Kabı nasıl gördün?</p>
+      <div class="izgara">
+        <button data-tur="dolu" class="btn btn-dolu">🟢 Dolu</button>
+        <button data-tur="bos" class="btn btn-bos">🔴 Boş</button>
+        <button data-tur="kirik" class="btn btn-ariza">⚠️ Kırık</button>
+        <button data-tur="kirli" class="btn btn-ariza">🧽 Kirli</button>
+      </div>
+
+      <button data-tur="dolduruldu" id="doldurdum" class="btn btn-doldurdum">🥣 Ben doldurdum</button>
+
+      <div id="not-alani" hidden>
+        <label for="not">Kısa not (isteğe bağlı)</label>
+        <textarea id="not" maxlength="500" rows="3" placeholder="Örn: Kabın kenarı çatlamış"></textarea>
+        <button id="gonder" class="btn btn-gonder">Bildir</button>
+      </div>
+    </section>
+
+    <p id="mesaj" class="mesaj" role="status" hidden></p>
+    <p class="alt"><a href="/harita">🗺️ Tüm kapları haritada gör</a></p>
+  </main>
+
+  <script src="/static/js/ortak.js"></script>
+  <script src="/static/js/kap.js"></script>
+</body>
+</html>

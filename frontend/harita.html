@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PatiKap – Mama ve Su Kapları Haritası</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="/static/css/stil.css">
+</head>
+<body>
+  <div class="harita-sayfa">
+    <header class="ust">
+      <div>
+        <h1>🐾 PatiKap – Mama ve Su Kapları</h1>
+        <small>İzmir pilot bölgeleri</small>
+      </div>
+      <a href="/panel">Belediye girişi</a>
+    </header>
+    <nav id="bolgeler" aria-label="Bölgeler"></nav>
+    <div id="ozet" role="status">Yükleniyor…</div>
+    <div id="harita"></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="/static/js/ortak.js"></script>
+  <script>
+    const YENILEME_MS = 30000;
+    let bolgeler = [], kaplar = [], aktifBolge = "tumu", ilkYukleme = true;
+
+    const harita = L.map("harita").setView([38.425, 27.175], 12);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19, attribution: "© OpenStreetMap katkıda bulunanlar",
+    }).addTo(harita);
+    const katman = L.layerGroup().addTo(harita);
+
+    const lejant = L.control({ position: "bottomright" });
+    lejant.onAdd = () => {
+      const d = L.DomUtil.create("div", "lejant");
+      d.innerHTML = Object.values(DURUMLAR)
+        .map((r) => `<div><span class="nokta" style="background:${r.renk}"></span>${r.etiket}</div>`).join("");
+      return d;
+    };
+    lejant.addTo(harita);
+
+    function gorunenKaplar() {
+      return kaplar.filter((k) => k.enlem != null && (aktifBolge === "tumu" || k.lokasyon_id === aktifBolge));
+    }
+
+    function bolgeButonlari() {
+      const sayi = {};
+      kaplar.forEach((k) => (sayi[k.lokasyon_id] = (sayi[k.lokasyon_id] || 0) + 1));
+      const nav = document.getElementById("bolgeler");
+      nav.innerHTML =
+        `<button class="cip ${aktifBolge === "tumu" ? "aktif" : ""}" data-b="tumu">Tüm bölgeler (${kaplar.length})</button>` +
+        bolgeler.map((b) =>
+          `<button class="cip ${aktifBolge === b.id ? "aktif" : ""}" data-b="${b.id}">${esc(b.ad)} (${sayi[b.id] || 0})</button>`
+        ).join("");
+      nav.querySelectorAll("button").forEach((btn) => {
+        btn.onclick = () => bolgeSec(btn.dataset.b === "tumu" ? "tumu" : Number(btn.dataset.b));
+      });
+    }
+
+    function odaklan() {
+      const noktalar = gorunenKaplar().map((k) => [k.enlem, k.boylam]);
+      if (noktalar.length) harita.fitBounds(noktalar, { padding: [40, 40], maxZoom: 17 });
+      else if (aktifBolge !== "tumu") {
+        const b = bolgeler.find((x) => x.id === aktifBolge);
+        if (b && b.enlem != null) harita.setView([b.enlem, b.boylam], 16);
+      }
+    }
+
+    function bolgeSec(id) {
+      aktifBolge = id;
+      ciz();
+      odaklan();
+    }
+
+    function ciz() {
+      katman.clearLayers();
+      const sayac = { dolu: 0, bos: 0, ariza: 0, kritik: 0, bilinmiyor: 0 };
+      gorunenKaplar().forEach((k) => {
+        sayac[k.durum]++;
+        const r = DURUMLAR[k.durum];
+        const doldurma = k.son_doldurulma ? `<br>Son doldurulma: ${zamanMetni(k.son_doldurulma)}` : "";
+        L.circleMarker([k.enlem, k.boylam], {
+          radius: 11, color: "#fff", weight: 2, fillColor: r.renk, fillOpacity: 0.95,
+        }).bindPopup(
+          `<div class="popup-baslik">${esc(k.kod)} · ${esc(k.aciklama)}</div>` +
+          `${esc(k.lokasyon)}<br>Tür: ${TURLER[k.tur]}<br>Durum: <b>${r.etiket}</b>` +
+          `<br>Son bildirim: ${zamanMetni(k.son_bildirim)}${doldurma}` +
+          `<br><a class="popup-link" href="/kap/${encodeURIComponent(k.kod)}">Bildirim yap →</a>`
+        ).addTo(katman);
+      });
+      const n = gorunenKaplar().length;
+      document.getElementById("ozet").textContent =
+        `${n} kap — Dolu: ${sayac.dolu} · Boş: ${sayac.bos} · Kırık/kirli: ${sayac.ariza} · ` +
+        `Kritik: ${sayac.kritik} · Bilinmiyor: ${sayac.bilinmiyor}`;
+      bolgeButonlari();
+    }
+
+    async function yukle() {
+      try {
+        if (!bolgeler.length) bolgeler = await apiGetir("/api/lokasyonlar");
+        kaplar = await apiGetir("/api/kaplar");
+        ciz();
+        if (ilkYukleme) { ilkYukleme = false; odaklan(); }
+      } catch (e) {
+        document.getElementById("ozet").textContent = "Veriler alınamadı, birazdan tekrar denenecek.";
+      }
+    }
+
+    yukle();
+    setInterval(yukle, YENILEME_MS);
+  </script>
+</body>
+</html>

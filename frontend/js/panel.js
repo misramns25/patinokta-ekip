@@ -1,0 +1,198 @@
+// Belediye paneli
+const $ = (id) => document.getElementById(id);
+let token = sessionStorage.getItem("patikap_token") || "";
+let bolgeler = [];
+let secimHaritasi = null, isaret = null, secilenKonum = null;
+
+const ARIZA_ADI = { kirik: "⚠️ Kırık", kirli: "🧽 Kirli" };
+
+function yetkili(secenekler = {}) {
+  return { ...secenekler, headers: { ...(secenekler.headers || {}), Authorization: `Bearer ${token}` } };
+}
+
+// Oturum düşerse girişe dön
+async function yetkiliApi(yol, secenekler = {}) {
+  try {
+    return await apiGetir(yol, yetkili(secenekler));
+  } catch (e) {
+    if (e.status === 401 || e.status === 403) cikisYap("Oturum süresi doldu, tekrar giriş yapın.");
+    throw e;
+  }
+}
+
+function rozet(durum) {
+  const r = DURUMLAR[durum];
+  return `<span class="rozet" style="background:${r.renk}">${r.etiket.split(" (")[0]}</span>`;
+}
+
+/* ---------- GİRİŞ / ÇIKIŞ ---------- */
+$("giris-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("giris-mesaj").textContent = "";
+  try {
+    const veri = await apiGetir("/api/auth/giris", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: $("email").value.trim(), sifre: $("sifre").value }),
+    });
+    if (veri.rol !== "belediye") {
+      $("giris-mesaj").textContent = "Bu panel yalnızca belediye personeline açık.";
+      return;
+    }
+    token = veri.access_token;
+    sessionStorage.setItem("patikap_token", token);
+    $("sifre").value = "";
+    panelAc();
+  } catch (err) {
+    $("giris-mesaj").textContent = err.message || "E-posta veya şifre hatalı.";
+  }
+});
+
+function cikisYap(mesaj = "") {
+  token = "";
+  sessionStorage.removeItem("patikap_token");
+  $("panel").classList.add("gizli");
+  $("cikis").classList.add("gizli");
+  $("giris-kart").classList.remove("gizli");
+  $("giris-mesaj").textContent = mesaj;
+}
+$("cikis").addEventListener("click", () => cikisYap());
+
+async function panelAc() {
+  $("giris-kart").classList.add("gizli");
+  $("panel").classList.remove("gizli");
+  $("cikis").classList.remove("gizli");
+  try {
+    await raporYukle();            // token geçersizse burada girişe döner
+  } catch { return; }
+  if (!bolgeler.length) {
+    bolgeler = await apiGetir("/api/lokasyonlar");
+    $("bolge").innerHTML = bolgeler.map((b) => `<option value="${b.id}">${esc(b.ad)} (${esc(b.kod_on)})</option>`).join("");
+  }
+  haritaKur();
+  arizalariYukle();
+  listeYukle();
+}
+
+/* ---------- RAPOR ---------- */
+async function raporYukle() {
+  const v = await yetkiliApi("/api/panel/rapor");
+  const kutular = [
+    ["Toplam kap", v.toplam_kap], ["Dolu", v.dolu], ["Boş", v.bos], ["Bilinmiyor", v.bilinmiyor],
+    ["Açık arıza", v.acik_ariza], ["Kritik", v.kritik], ["Son 24 saat bildirim", v.bildirim_24s],
+  ];
+  $("rapor").innerHTML = kutular.map(([ad, s]) => `<div class="sayi"><strong>${s}</strong><span>${ad}</span></div>`).join("");
+}
+
+/* ---------- ARIZALAR ---------- */
+async function arizalariYukle() {
+  const govde = $("arizalar");
+  try {
+    const liste = await yetkiliApi("/api/panel/arizalar");
+    if (!liste.length) {
+      govde.innerHTML = `<tr><td colspan="6" class="bos-durum">Açık arıza yok 🎉</td></tr>`;
+      return;
+    }
+    govde.innerHTML = liste.map((a) => `
+      <tr class="${a.oncelikli ? "oncelikli" : ""}">
+        <td><b>${esc(a.kap_kod)}</b></td>
+        <td>${esc(a.lokasyon)}<br><small>${esc(a.kap_aciklama)}</small></td>
+        <td>${ARIZA_ADI[a.tur] || esc(a.tur)}</td>
+        <td>${esc(a.not_metni) || "–"}</td>
+        <td>${zamanMetni(a.tarih)}</td>
+        <td><button class="btn kucuk" data-coz="${a.id}">Çözüldü</button></td>
+      </tr>`).join("");
+    govde.querySelectorAll("[data-coz]").forEach((b) => (b.onclick = () => arizaCoz(b.dataset.coz, b)));
+  } catch {
+    govde.innerHTML = `<tr><td colspan="6">Arızalar alınamadı.</td></tr>`;
+  }
+}
+
+async function arizaCoz(id, buton) {
+  buton.disabled = true;
+  try {
+    const v = await yetkiliApi(`/api/bildirim/${id}/coz`, { method: "PATCH" });
+    $("ariza-mesaj").textContent = v.mesaj;
+    $("ariza-mesaj").className = "mesaj tamam";
+    arizalariYukle(); raporYukle(); listeYukle();
+  } catch (e) {
+    $("ariza-mesaj").textContent = e.message;
+    $("ariza-mesaj").className = "mesaj hata";
+    buton.disabled = false;
+  }
+}
+
+/* ---------- HARİTADAN KONUM SEÇME ---------- */
+function haritaKur() {
+  if (secimHaritasi) return;
+  secimHaritasi = L.map("secim-harita");
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: "© OpenStreetMap katkıda bulunanlar",
+  }).addTo(secimHaritasi);
+  bolgeyeOdaklan();
+  secimHaritasi.on("click", (e) => {
+    secilenKonum = e.latlng;
+    $("konum").value = `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
+    if (isaret) isaret.setLatLng(e.latlng);
+    else isaret = L.marker(e.latlng).addTo(secimHaritasi);
+  });
+}
+
+function bolgeyeOdaklan() {
+  const b = bolgeler.find((x) => x.id === Number($("bolge").value));
+  if (secimHaritasi && b && b.enlem != null) secimHaritasi.setView([b.enlem, b.boylam], 17);
+}
+$("bolge").addEventListener("change", bolgeyeOdaklan);
+
+/* ---------- KAP EKLE ---------- */
+$("ekle").addEventListener("click", async () => {
+  const m = $("ekle-mesaj");
+  const aciklama = $("aciklama").value.trim();
+  if (aciklama.length < 2 || !secilenKonum) {
+    m.textContent = "Bir açıklama yazın ve haritada kabın yerine tıklayın.";
+    m.className = "mesaj hata";
+    return;
+  }
+  $("ekle").disabled = true;
+  try {
+    const kap = await yetkiliApi("/api/kap", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        lokasyon_id: Number($("bolge").value), aciklama, tur: $("tur").value,
+        enlem: secilenKonum.lat, boylam: secilenKonum.lng,
+      }),
+    });
+    m.innerHTML = `${esc(kap.kod)} eklendi. <a href="/api/kap/${encodeURIComponent(kap.kod)}/qr" target="_blank">QR etiketini indir</a>`;
+    m.className = "mesaj tamam";
+    $("aciklama").value = "";
+    listeYukle(); raporYukle();
+  } catch (e) {
+    m.textContent = `Kaydedilemedi: ${e.message}`;
+    m.className = "mesaj hata";
+  } finally {
+    $("ekle").disabled = false;
+  }
+});
+
+/* ---------- KAP LİSTESİ ---------- */
+async function listeYukle() {
+  const govde = $("liste");
+  try {
+    const kaplar = await apiGetir("/api/kaplar");
+    govde.innerHTML = kaplar.map((k) => `
+      <tr>
+        <td><a href="/kap/${encodeURIComponent(k.kod)}" target="_blank"><b>${esc(k.kod)}</b></a></td>
+        <td>${esc(k.lokasyon)}<br><small>${esc(k.aciklama)}</small></td>
+        <td>${TURLER[k.tur]}</td>
+        <td>${rozet(k.durum)}</td>
+        <td>${zamanMetni(k.son_bildirim)}</td>
+        <td>${k.son_doldurulma ? zamanMetni(k.son_doldurulma) : "–"}</td>
+        <td><a href="/api/kap/${encodeURIComponent(k.kod)}/qr" target="_blank">QR</a></td>
+      </tr>`).join("");
+  } catch {
+    govde.innerHTML = `<tr><td colspan="7">Liste alınamadı.</td></tr>`;
+  }
+}
+
+if (token) panelAc();

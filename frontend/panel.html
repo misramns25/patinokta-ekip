@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PatiKap – Belediye Paneli</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="/static/css/stil.css">
+</head>
+<body>
+  <header class="ust">
+    <h1>🐾 PatiKap – Belediye Paneli</h1>
+    <div>
+      <a href="/harita">Haritayı aç</a>
+      <button id="cikis" class="bag gizli" type="button">· Çıkış</button>
+    </div>
+  </header>
+
+  <!-- GİRİŞ -->
+  <section id="giris-kart" class="kart giris-kart">
+    <h2>Belediye personeli girişi</h2>
+    <form id="giris-form">
+      <label for="email">E-posta</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="sifre">Şifre</label>
+      <input id="sifre" type="password" autocomplete="current-password" required>
+      <p><button class="btn" type="submit">Giriş yap</button></p>
+      <p id="giris-mesaj" class="mesaj hata" role="alert"></p>
+    </form>
+  </section>
+
+  <!-- PANEL -->
+  <main id="panel" class="panel-ic gizli">
+    <section class="kart">
+      <h2>Genel durum</h2>
+      <div id="rapor" class="sayilar">Yükleniyor…</div>
+    </section>
+
+    <section class="kart">
+      <h2>Açık arızalar <small class="bos-durum">(kırmızı satır: 2+ kişi bildirdi, öncelikli)</small></h2>
+      <div class="tablo-kap">
+        <table>
+          <thead><tr><th>Kap</th><th>Yer</th><th>Arıza</th><th>Not</th><th>Bildirim</th><th></th></tr></thead>
+          <tbody id="arizalar"></tbody>
+        </table>
+      </div>
+      <p id="ariza-mesaj" class="mesaj"></p>
+    </section>
+
+    <section class="kart">
+      <h2>Yeni kap ekle</h2>
+      <div class="iki-sutun">
+        <div>
+          <label for="bolge">Bölge</label>
+          <select id="bolge"></select>
+          <label for="aciklama">Kabın yeri / açıklama</label>
+          <input id="aciklama" maxlength="200" placeholder="Örn: Havuz kenarı, bankın yanı">
+          <label for="tur">Tür</label>
+          <select id="tur">
+            <option value="mama">Mama</option>
+            <option value="su">Su</option>
+            <option value="mama_su">Mama + su</option>
+          </select>
+          <label>Konum <small class="bos-durum">(haritada kabın olduğu yere tıklayın)</small></label>
+          <input id="konum" readonly placeholder="Henüz seçilmedi">
+          <p><button id="ekle" class="btn" type="button">Kabı kaydet</button></p>
+          <p id="ekle-mesaj" class="mesaj" role="status"></p>
+        </div>
+        <div id="secim-harita"></div>
+      </div>
+    </section>
+
+    <section class="kart">
+      <h2>Tüm kaplar</h2>
+      <div class="tablo-kap">
+        <table>
+          <thead><tr><th>Kod</th><th>Yer</th><th>Tür</th><th>Durum</th><th>Son bildirim</th><th>Son doldurulma</th><th>QR</th></tr></thead>
+          <tbody id="liste"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="/static/js/ortak.js"></script>
+  <script src="/static/js/panel.js"></script>
+</body>
+</html>

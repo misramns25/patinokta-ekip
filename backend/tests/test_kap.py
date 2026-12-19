@@ -1,0 +1,221 @@
+"""PatiKap API testleri. Çalıştırma: backend klasöründe `pytest -v`
+
+Testler geçici bir SQLite veritabanı kullanır, PostgreSQL gerekmez.
+"""
+import os
+import sys
+from datetime import timedelta
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+os.environ["DATABASE_URL"] = "sqlite:///./test_patikap.db"
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from auth import sifre_hashle  # noqa: E402
+from database import Base, SessionLocal, engine  # noqa: E402
+from main import app  # noqa: E402
+from models import Bildirim, Kap, Kullanici, Lokasyon, simdi_utc  # noqa: E402
+
+TEST_SIFRESI = "deneme-sifre-123"
+
+
+@pytest.fixture(autouse=True)
+def temiz_veritabani():
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+    with SessionLocal() as db:
+        db.add(Lokasyon(id=1, ad="Buca – Hasanağa Bahçesi", kod_on="HB", enlem=38.3825, boylam=27.1833))
+        db.add(Lokasyon(id=2, ad="Alsancak – Gar çevresi", kod_on="AL", enlem=38.4361, boylam=27.1458))
+        db.add(Kap(id=1, kod="HB-001", lokasyon_id=1, aciklama="Giriş", tur="mama", enlem=38.3827, boylam=27.1830))
+        db.add(Kap(id=2, kod="HB-002", lokasyon_id=1, aciklama="Havuz kenarı", tur="su", enlem=38.3822, boylam=27.1838))
+        db.add(Kullanici(ad="Belediye", email="belediye@test.com", sifre_hash=sifre_hashle(TEST_SIFRESI), rol="belediye"))
+        db.commit()
+    yield
+
+
+def istemci(ip: str = "1.1.1.1") -> TestClient:
+    return TestClient(app, headers={"x-forwarded-for": ip})
+
+
+def bildir(kod: str, tur: str, ip: str):
+    return istemci(ip).post(f"/api/kap/{kod}/bildirim", json={"tur": tur})
+
+
+def belediye_basligi() -> dict:
+    r = istemci().post("/api/auth/giris", json={"email": "belediye@test.com", "sifre": TEST_SIFRESI})
+    assert r.status_code == 200
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+def gonullu_basligi() -> dict:
+    r = istemci().post("/api/auth/kayit", json={"ad": "Gönüllü", "email": "gonullu@test.com", "sifre": "gonullu-123"})
+    assert r.status_code == 201
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+# ---------- QR sayfası ve bildirim ----------
+def test_kap_getir_ilk_durum_bilinmiyor():
+    veri = istemci().get("/api/kap/HB-001").json()
+    assert veri["kod"] == "HB-001"
+    assert veri["tur"] == "mama"
+    assert veri["doluluk"] == "bilinmiyor"
+
+
+def test_olmayan_kap_404():
+    assert istemci().get("/api/kap/YOK-999").status_code == 404
+    assert bildir("YOK-999", "bos", "1.1.1.1").status_code == 404
+
+
+def test_kucuk_harf_kod_calisir():
+    assert istemci().get("/api/kap/hb-001").status_code == 200
+
+
+def test_bos_bildirimi_durumu_degistirir():
+    assert bildir("HB-001", "bos", "1.1.1.1").status_code == 201
+    assert istemci().get("/api/kap/HB-001").json()["doluluk"] == "bos"
+
+
+def test_ayni_cihaz_10_dakikada_tekrar_bildiremez():
+    assert bildir("HB-001", "bos", "2.2.2.2").status_code == 201
+    assert bildir("HB-001", "dolu", "2.2.2.2").status_code == 429
+
+
+def test_farkli_cihaz_ve_farkli_kap_engellenmez():
+    assert bildir("HB-001", "bos", "3.3.3.3").status_code == 201
+    assert bildir("HB-001", "dolu", "4.4.4.4").status_code == 201
+    assert bildir("HB-002", "bos", "3.3.3.3").status_code == 201
+    assert istemci().get("/api/kap/HB-001").json()["doluluk"] == "dolu"
+
+
+def test_ariza_bildirimi_doluluga_dokunmaz_ama_listelenir():
+    bildir("HB-001", "dolu", "5.5.5.5")
+    r = istemci("6.6.6.6").post("/api/kap/HB-001/bildirim", json={"tur": "kirik", "not_metni": "Kenarı çatlak"})
+    assert r.status_code == 201
+    veri = istemci().get("/api/kap/HB-001").json()
+    assert veri["doluluk"] == "dolu"
+    assert [a["tur"] for a in veri["acik_arizalar"]] == ["kirik"]
+
+
+def test_gecersiz_tur_reddedilir():
+    assert bildir("HB-001", "patladi", "1.1.1.1").status_code == 422
+
+
+def test_24_saatten_eski_dolu_bilinmiyor_olur():
+    with SessionLocal() as db:
+        db.add(Bildirim(kap_id=1, tur="dolu", cihaz_izi="x", tarih=simdi_utc() - timedelta(hours=25)))
+        db.commit()
+    assert istemci().get("/api/kap/HB-001").json()["doluluk"] == "bilinmiyor"
+
+
+def test_ben_doldurdum_kabi_dolu_yapar():
+    bildir("HB-001", "bos", "7.7.7.7")
+    r = bildir("HB-001", "dolduruldu", "8.8.8.8")
+    assert r.status_code == 201
+    assert "doldurduğun" in r.json()["mesaj"]
+    veri = istemci().get("/api/kap/HB-001").json()
+    assert veri["doluluk"] == "dolu"
+    assert veri["son_doldurulma"] is not None
+
+
+# ---------- Harita listesi ----------
+def test_kaplar_listesi_ve_harita_durumlari():
+    bildir("HB-001", "bos", "1.1.1.1")
+    with SessionLocal() as db:   # HB-002: 3 gündür bildirim yok → kritik
+        db.add(Bildirim(kap_id=2, tur="dolu", cihaz_izi="x", tarih=simdi_utc() - timedelta(hours=72)))
+        db.commit()
+    kaplar = {k["kod"]: k for k in istemci().get("/api/kaplar").json()}
+    assert kaplar["HB-001"]["durum"] == "bos"
+    assert kaplar["HB-002"]["durum"] == "kritik"
+    assert kaplar["HB-001"]["enlem"] == pytest.approx(38.3827)
+
+
+def test_ariza_haritada_bostan_once_gelir():
+    bildir("HB-001", "bos", "1.1.1.1")
+    bildir("HB-001", "kirli", "2.2.2.2")
+    kap = next(k for k in istemci().get("/api/kaplar").json() if k["kod"] == "HB-001")
+    assert kap["durum"] == "ariza"
+    assert kap["acik_ariza_sayisi"] == 1
+
+
+def test_lokasyonlar():
+    bolgeler = istemci().get("/api/lokasyonlar").json()
+    assert [b["kod_on"] for b in bolgeler] == ["HB", "AL"]
+
+
+def test_qr_etiketi_png_doner():
+    r = istemci().get("/api/kap/HB-001/qr")
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "image/png"
+    assert r.content[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+# ---------- Giriş ve yetki ----------
+def test_yanlis_sifre_401():
+    r = istemci().post("/api/auth/giris", json={"email": "belediye@test.com", "sifre": "yanlis-sifre"})
+    assert r.status_code == 401
+
+
+def test_kayit_her_zaman_gonullu_olur_ve_ayni_email_reddedilir():
+    gonullu_basligi()
+    r = istemci().post("/api/auth/kayit", json={"ad": "Başka Kişi", "email": "gonullu@test.com", "sifre": "baska-sifre"})
+    assert r.status_code == 409
+
+
+def test_panel_girissiz_401_gonullu_403():
+    assert istemci().get("/api/panel/rapor").status_code == 401
+    assert istemci().get("/api/panel/rapor", headers=gonullu_basligi()).status_code == 403
+    assert istemci().get("/api/panel/rapor", headers={"Authorization": "Bearer sahte"}).status_code == 401
+
+
+# ---------- Belediye paneli ----------
+def test_rapor():
+    bildir("HB-001", "bos", "1.1.1.1")
+    bildir("HB-002", "kirik", "2.2.2.2")
+    v = istemci().get("/api/panel/rapor", headers=belediye_basligi()).json()
+    assert v["toplam_kap"] == 2
+    assert v["bos"] == 1
+    assert v["acik_ariza"] == 1
+    assert v["bildirim_24s"] == 2
+
+
+def test_iki_farkli_cihazdan_ariza_oncelikli_ve_cozulunce_kapanir():
+    bildir("HB-001", "kirik", "1.1.1.1")
+    bildir("HB-001", "kirik", "2.2.2.2")
+    bildir("HB-002", "kirli", "3.3.3.3")
+    h = belediye_basligi()
+    liste = istemci().get("/api/panel/arizalar", headers=h).json()
+    assert liste[0]["kap_kod"] == "HB-001" and liste[0]["oncelikli"] is True
+    assert next(a for a in liste if a["kap_kod"] == "HB-002")["oncelikli"] is False
+
+    r = istemci().patch(f"/api/bildirim/{liste[0]['id']}/coz", headers=h)
+    assert r.status_code == 200
+    kalan = istemci().get("/api/panel/arizalar", headers=h).json()
+    assert [a["kap_kod"] for a in kalan] == ["HB-002"]   # HB-001'in iki kaydı birden kapandı
+
+
+def test_kap_ekle_sirali_kod_uretir():
+    h = belediye_basligi()
+    yeni = {"lokasyon_id": 1, "aciklama": "Spor alanı", "tur": "mama_su", "enlem": 38.383, "boylam": 27.1841}
+    r = istemci().post("/api/kap", json=yeni, headers=h)
+    assert r.status_code == 201
+    assert r.json()["kod"] == "HB-003"
+    r2 = istemci().post("/api/kap", json={**yeni, "lokasyon_id": 2}, headers=h)
+    assert r2.json()["kod"] == "AL-001"
+    assert istemci().post("/api/kap", json=yeni, headers=gonullu_basligi()).status_code == 403
+
+
+def test_kap_ekle_gecersiz_bolge_404():
+    yeni = {"lokasyon_id": 99, "aciklama": "X yeri", "tur": "su", "enlem": 38.0, "boylam": 27.0}
+    assert istemci().post("/api/kap", json=yeni, headers=belediye_basligi()).status_code == 404
+
+
+# ---------- Sayfalar ----------
+@pytest.mark.parametrize("yol,icerik", [
+    ("/kap/HB-001", "Ben doldurdum"), ("/harita", "PatiKap"), ("/panel", "Belediye Paneli"),
+])
+def test_sayfalar_aciliyor(yol, icerik):
+    r = istemci().get(yol)
+    assert r.status_code == 200
+    assert icerik in r.text

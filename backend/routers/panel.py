@@ -1,0 +1,91 @@
+"""Yalnızca belediye personeline açık uçlar."""
+from datetime import timedelta
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import distinct, func, select
+from sqlalchemy.orm import Session
+
+from auth import belediye_gerekli
+from database import get_db
+from durum import ARIZA_TURLERI, kap_durumu
+from models import Bildirim, Kap, Kullanici, Lokasyon, simdi_utc
+from routers.kap import kap_ozet
+from schemas import ArizaKaydi, KapEkle, KapOzet, Rapor
+
+router = APIRouter(prefix="/api", tags=["belediye paneli"], dependencies=[Depends(belediye_gerekli)])
+
+
+@router.get("/panel/rapor", response_model=Rapor)
+def rapor(db: Session = Depends(get_db)):
+    kaplar = db.scalars(select(Kap).where(Kap.aktif.is_(True))).all()
+    sayac = {"dolu": 0, "bos": 0, "bilinmiyor": 0}
+    ariza = kritik = 0
+    for kap in kaplar:
+        d = kap_durumu(db, kap)
+        sayac[d.doluluk] += 1
+        ariza += bool(d.acik_arizalar)
+        kritik += d.kritik
+    son_24s = db.scalar(select(func.count(Bildirim.id)).where(Bildirim.tarih > simdi_utc() - timedelta(hours=24)))
+    return Rapor(toplam_kap=len(kaplar), acik_ariza=ariza, kritik=kritik, bildirim_24s=son_24s, **sayac)
+
+
+@router.get("/panel/arizalar", response_model=list[ArizaKaydi])
+def arizalar(db: Session = Depends(get_db)):
+    """Açık kırık/kirli bildirimleri. Aynı kap ve tür için 2+ farklı cihazdan
+    bildirim geldiyse öncelikli sayılır ve listenin başına gelir."""
+    kayitlar = db.scalars(
+        select(Bildirim)
+        .where(Bildirim.tur.in_(ARIZA_TURLERI), Bildirim.durum == "acik")
+        .order_by(Bildirim.tarih.desc())
+    ).all()
+
+    sonuc = []
+    for b in kayitlar:
+        farkli_cihaz = db.scalar(
+            select(func.count(distinct(Bildirim.cihaz_izi))).where(
+                Bildirim.kap_id == b.kap_id, Bildirim.tur == b.tur, Bildirim.durum == "acik"
+            )
+        )
+        sonuc.append(ArizaKaydi(
+            id=b.id, kap_kod=b.kap.kod, kap_aciklama=b.kap.aciklama, lokasyon=b.kap.lokasyon.ad,
+            tur=b.tur, not_metni=b.not_metni, tarih=b.tarih, oncelikli=farkli_cihaz >= 2,
+        ))
+    sonuc.sort(key=lambda a: not a.oncelikli)  # öncelikliler üstte, kendi içinde yeni → eski
+    return sonuc
+
+
+@router.patch("/bildirim/{bildirim_id}/coz")
+def ariza_coz(bildirim_id: int, db: Session = Depends(get_db)):
+    """Arızayı kapatır. Aynı kaptaki aynı türden diğer açık bildirimler de kapanır."""
+    b = db.get(Bildirim, bildirim_id)
+    if b is None or b.tur not in ARIZA_TURLERI:
+        raise HTTPException(status_code=404, detail="Arıza kaydı bulunamadı")
+    acik = db.scalars(
+        select(Bildirim).where(Bildirim.kap_id == b.kap_id, Bildirim.tur == b.tur, Bildirim.durum == "acik")
+    ).all()
+    for kayit in acik:
+        kayit.durum = "cozuldu"
+    db.commit()
+    return {"mesaj": f"{b.kap.kod} için {len(acik)} {b.tur} bildirimi çözüldü olarak kapatıldı"}
+
+
+@router.post("/kap", response_model=KapOzet, status_code=201)
+def kap_ekle(veri: KapEkle, db: Session = Depends(get_db), _: Kullanici = Depends(belediye_gerekli)):
+    lokasyon = db.get(Lokasyon, veri.lokasyon_id)
+    if lokasyon is None:
+        raise HTTPException(status_code=404, detail="Bölge bulunamadı")
+
+    # Bölge önekine göre sıradaki kod: HB-001, HB-002 ...
+    mevcut = set(db.scalars(select(Kap.kod).where(Kap.kod.like(f"{lokasyon.kod_on}-%"))))
+    sira = 1
+    while f"{lokasyon.kod_on}-{sira:03d}" in mevcut:
+        sira += 1
+
+    kap = Kap(
+        kod=f"{lokasyon.kod_on}-{sira:03d}", lokasyon_id=lokasyon.id, aciklama=veri.aciklama.strip(),
+        tur=veri.tur, enlem=round(veri.enlem, 6), boylam=round(veri.boylam, 6),
+    )
+    db.add(kap)
+    db.commit()
+    db.refresh(kap)
+    return kap_ozet(db, kap)
