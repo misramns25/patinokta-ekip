@@ -98,13 +98,26 @@ async function arizalariYukle() {
         <td><b>${esc(a.kap_kod)}</b></td>
         <td>${esc(a.lokasyon)}<br><small>${esc(a.kap_aciklama)}</small></td>
         <td>${ARIZA_ADI[a.tur] || esc(a.tur)}</td>
-        <td>${esc(a.not_metni) || "–"}</td>
+        <td>${esc(a.not_metni) || "–"}${a.foto_var ? `<br><button class="btn kucuk ikincil" data-foto="${a.id}">📷 Fotoğraf</button>` : ""}</td>
         <td>${zamanMetni(a.tarih)}</td>
         <td><button class="btn kucuk" data-coz="${a.id}">Çözüldü</button></td>
       </tr>`).join("");
     govde.querySelectorAll("[data-coz]").forEach((b) => (b.onclick = () => arizaCoz(b.dataset.coz, b)));
+    govde.querySelectorAll("[data-foto]").forEach((b) => (b.onclick = () => fotoAc(b.dataset.foto)));
   } catch {
     govde.innerHTML = `<tr><td colspan="6">Arızalar alınamadı.</td></tr>`;
+  }
+}
+
+// Fotoğraf yetki gerektirdiği için <img src> ile değil, token'la indirilip açılır (PK-25)
+async function fotoAc(id) {
+  try {
+    const yanit = await fetch(`/api/bildirim/${id}/foto`, yetkili());
+    if (!yanit.ok) throw new Error();
+    window.open(URL.createObjectURL(await yanit.blob()), "_blank");
+  } catch {
+    $("ariza-mesaj").textContent = "Fotoğraf açılamadı.";
+    $("ariza-mesaj").className = "mesaj hata";
   }
 }
 

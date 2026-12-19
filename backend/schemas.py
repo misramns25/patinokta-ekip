@@ -109,3 +109,4 @@ class ArizaKaydi(BaseModel):
     not_metni: str | None
     tarih: datetime
     oncelikli: bool
+    foto_var: bool = False

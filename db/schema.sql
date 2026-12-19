@@ -1,6 +1,7 @@
 -- PatiKap veritabanı şeması (PostgreSQL)
 -- Çalıştırma: psql -d patikap -f db/schema.sql
 
+DROP TABLE IF EXISTS foto;
 DROP TABLE IF EXISTS bildirim;
 DROP TABLE IF EXISTS kullanici;
 DROP TABLE IF EXISTS kap;
@@ -51,3 +52,11 @@ CREATE TABLE bildirim (
 
 CREATE INDEX idx_bildirim_kap_tarih ON bildirim (kap_id, tarih DESC);
 CREATE INDEX idx_bildirim_cihaz ON bildirim (kap_id, cihaz_izi, tarih DESC);
+
+-- Arıza fotoğrafı (küçültülmüş JPEG), bildirim başına en fazla bir tane
+CREATE TABLE foto (
+    id           SERIAL PRIMARY KEY,
+    bildirim_id  INT UNIQUE NOT NULL REFERENCES bildirim(id),
+    icerik       BYTEA NOT NULL,
+    tarih        TIMESTAMP NOT NULL DEFAULT (NOW() AT TIME ZONE 'utc')
+);

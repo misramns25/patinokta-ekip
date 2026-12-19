@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, LargeBinary, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
@@ -62,3 +62,14 @@ class Bildirim(Base):
     tarih: Mapped[datetime] = mapped_column(DateTime, default=simdi_utc, server_default=func.now())
 
     kap: Mapped[Kap] = relationship(back_populates="bildirimler")
+
+
+class Foto(Base):
+    """Arıza bildirimine eklenen fotoğraf. Render'ın dosya sistemi kalıcı olmadığı için
+    küçültülmüş JPEG olarak veritabanında saklanır."""
+    __tablename__ = "foto"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    bildirim_id: Mapped[int] = mapped_column(ForeignKey("bildirim.id"), unique=True)
+    icerik: Mapped[bytes] = mapped_column(LargeBinary)
+    tarih: Mapped[datetime] = mapped_column(DateTime, default=simdi_utc)

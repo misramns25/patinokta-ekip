@@ -224,3 +224,67 @@ def test_sayfalar_aciliyor(yol, icerik):
 def test_hic_bildirimi_olmayan_kap_kritik_degil_bilinmiyor():
     kap = next(k for k in istemci().get("/api/kaplar").json() if k["kod"] == "HB-001")
     assert kap["durum"] == "bilinmiyor"
+
+
+# ---------- PK-25: Fotoğraf ----------
+def ornek_png(genislik=2000, yukseklik=1500) -> bytes:
+    import io
+    from PIL import Image
+    tampon = io.BytesIO()
+    Image.new("RGB", (genislik, yukseklik), (200, 120, 40)).save(tampon, format="PNG")
+    return tampon.getvalue()
+
+
+def ariza_bildir(ip="9.9.9.9", tur="kirik") -> int:
+    r = istemci(ip).post("/api/kap/HB-001/bildirim", json={"tur": tur})
+    assert r.status_code == 201
+    return r.json()["bildirim_id"]
+
+
+def foto_yukle(bid, ip="9.9.9.9", icerik=None, tur="image/png"):
+    return istemci(ip).post(f"/api/kap/HB-001/bildirim/{bid}/foto",
+                            files={"foto": ("kap.png", icerik if icerik is not None else ornek_png(), tur)})
+
+
+def test_foto_yukle_kucultulur_ve_belediye_gorur():
+    bid = ariza_bildir()
+    assert foto_yukle(bid).status_code == 201
+    r = istemci().get(f"/api/bildirim/{bid}/foto", headers=belediye_basligi())
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
+    import io
+    from PIL import Image
+    resim = Image.open(io.BytesIO(r.content))
+    assert max(resim.size) == 1024
+    ariza = istemci().get("/api/panel/arizalar", headers=belediye_basligi()).json()[0]
+    assert ariza["foto_var"] is True
+
+
+def test_fotoyu_girissiz_veya_gonullu_goremez():
+    bid = ariza_bildir()
+    foto_yukle(bid)
+    assert istemci().get(f"/api/bildirim/{bid}/foto").status_code == 401
+    assert istemci().get(f"/api/bildirim/{bid}/foto", headers=gonullu_basligi()).status_code == 403
+
+
+def test_baska_cihaz_ve_doluluk_bildirimine_foto_eklenemez():
+    bid = ariza_bildir(ip="9.9.9.9")
+    assert foto_yukle(bid, ip="8.8.8.8").status_code == 403
+    dolu = istemci("7.7.7.7").post("/api/kap/HB-001/bildirim", json={"tur": "dolu"}).json()["bildirim_id"]
+    assert foto_yukle(dolu, ip="7.7.7.7").status_code == 400
+
+
+def test_gecersiz_dosya_ve_ikinci_foto_reddedilir():
+    bid = ariza_bildir()
+    assert foto_yukle(bid, icerik=b"resim degil", tur="image/png").status_code == 400
+    assert foto_yukle(bid, icerik=b"%PDF", tur="application/pdf").status_code == 400
+    assert foto_yukle(bid).status_code == 201
+    assert foto_yukle(bid).status_code == 409
+
+
+def test_15_dakika_sonra_foto_eklenemez():
+    bid = ariza_bildir()
+    with SessionLocal() as db:
+        b = db.get(Bildirim, bid)
+        b.tarih = simdi_utc() - timedelta(minutes=16)
+        db.commit()
+    assert foto_yukle(bid).status_code == 403

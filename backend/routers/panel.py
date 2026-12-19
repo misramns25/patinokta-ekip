@@ -48,7 +48,7 @@ def arizalar(db: Session = Depends(get_db)):
         )
         sonuc.append(ArizaKaydi(
             id=b.id, kap_kod=b.kap.kod, kap_aciklama=b.kap.aciklama, lokasyon=b.kap.lokasyon.ad,
-            tur=b.tur, not_metni=b.not_metni, tarih=b.tarih, oncelikli=farkli_cihaz >= 2,
+            tur=b.tur, not_metni=b.not_metni, tarih=b.tarih, oncelikli=farkli_cihaz >= 2, foto_var=b.foto_yolu is not None,
         ))
     sonuc.sort(key=lambda a: not a.oncelikli)  # öncelikliler üstte, kendi içinde yeni → eski
     return sonuc

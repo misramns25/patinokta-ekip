@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from baslangic import hazirla
-from routers import giris, kap, panel
+from routers import foto, giris, kap, panel
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -26,6 +26,7 @@ app = FastAPI(
 app.include_router(kap.router)
 app.include_router(giris.router)
 app.include_router(panel.router)
+app.include_router(foto.router)
 app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
 
 
