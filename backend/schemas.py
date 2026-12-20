@@ -130,6 +130,23 @@ class Rapor(BaseModel):
     bildirim_24s: int
 
 
+class BolgeRaporu(BaseModel):
+    """PK-36: Belediye paneli için bölge bazında istatistik."""
+    bolge: str
+    kod_on: str
+    kap_sayisi: int
+    dolu: int
+    bos: int
+    bilinmiyor: int
+    mama_bos: int
+    su_bos: int
+    acik_ariza: int
+    kritik: int
+    bildirim_7g: int
+    doldurma_7g: int
+    son_bildirim: datetime | None = None
+
+
 class ArizaKaydi(BaseModel):
     id: int
     kap_kod: str

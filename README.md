@@ -199,6 +199,7 @@ Kabın anlık durumu ayrı bir sütunda tutulmaz; `backend/durum.py` bildirimler
 | POST | `/api/auth/kayit` | Herkes | Gönüllü kaydı (her zaman `gonullu` rolüyle) |
 | POST | `/api/auth/giris` | Herkes | Giriş, JWT döner |
 | GET | `/api/panel/rapor` | Belediye | Toplam, dolu, boş, bilinmiyor, açık arıza, kritik, son 24 saat |
+| GET | `/api/panel/bolgeler` | Belediye | Bölge bölge: kap, dolu, boş, mama/su bitmiş, açık arıza, kritik, son 7 gün bildirim ve doldurma, son bildirim |
 | GET | `/api/panel/arizalar` | Belediye | Açık kırık/kirli bildirimleri, öncelikliler üstte |
 | PATCH | `/api/bildirim/{id}/coz` | Belediye | Arızayı (o kaptaki aynı türden tüm açık kayıtlarla) kapatır |
 | POST | `/api/kap` | Belediye | Yeni kap ekler, sıradaki kodu (HB-004 gibi) kendisi verir |
@@ -283,6 +284,8 @@ Jira proje anahtarı: **PK** · Sprint süresi: 2 hafta
 | PK-32 | Bölge istatistikleri servisi (GET /api/istatistik) | Uğur |
 | PK-33 | Bölge istatistikleri sayfası (istatistik.html) | Esmanur |
 | PK-34 | Rapor sorguları ve indeksler (db/raporlar.sql) | Nihal |
+| PK-35 | Turkuaz–kahverengi tema ve mama kabı simgeli butonlar | Ortak (frontend) |
+| PK-36 | Belediye panelinde bölge istatistikleri (GET /api/panel/bolgeler) | Ortak (backend + frontend) |
 
 Görevlerin güncel durumu (kimin tamamladığı dahil) `PROJE_DURUMU.md` dosyasında ve Jira'da.
 
@@ -318,7 +321,7 @@ uvicorn main:app --reload
 
 Ardından: `http://localhost:8000/harita`, `http://localhost:8000/panel`, `http://localhost:8000/kap/HB-001`, `http://localhost:8000/docs`
 
-Testler (PostgreSQL gerekmez, geçici SQLite kullanır): `backend` klasöründe `pytest -q` → 43 test
+Testler (PostgreSQL gerekmez, geçici SQLite kullanır): `backend` klasöründe `pytest -q` → 45 test
 
 Proje klasör yapısı:
 

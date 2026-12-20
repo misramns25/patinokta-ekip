@@ -10,7 +10,7 @@ from database import get_db
 from durum import ARIZA_TURLERI, kap_durumu
 from models import Bildirim, Kap, Kullanici, Lokasyon, simdi_utc
 from routers.kap import kap_ozet
-from schemas import ArizaKaydi, KapEkle, KapOzet, Rapor
+from schemas import ArizaKaydi, BolgeRaporu, KapEkle, KapOzet, Rapor
 
 router = APIRouter(prefix="/api", tags=["belediye paneli"], dependencies=[Depends(belediye_gerekli)])
 
@@ -30,6 +30,34 @@ def rapor(db: Session = Depends(get_db)):
     son_24s = db.scalar(select(func.count(Bildirim.id)).where(Bildirim.tarih > simdi_utc() - timedelta(hours=24)))
     return Rapor(toplam_kap=len(kaplar), acik_ariza=ariza, kritik=kritik, bildirim_24s=son_24s,
                  mama_bos=mama_bos, su_bos=su_bos, **sayac)
+
+
+@router.get("/panel/bolgeler", response_model=list[BolgeRaporu])
+def bolge_raporu(db: Session = Depends(get_db)):
+    """PK-36: Her bölgenin anlık durumu ve son 7 günlük hareketi (yalnızca belediye)."""
+    yedi_gun_once = simdi_utc() - timedelta(days=7)
+    sonuc = []
+    for bolge in db.scalars(select(Lokasyon).order_by(Lokasyon.id)).all():
+        kaplar = db.scalars(select(Kap).where(Kap.lokasyon_id == bolge.id, Kap.aktif.is_(True))).all()
+        s = {"dolu": 0, "bos": 0, "bilinmiyor": 0, "mama_bos": 0, "su_bos": 0, "acik_ariza": 0, "kritik": 0}
+        for kap in kaplar:
+            d = kap_durumu(db, kap)
+            s[d.doluluk] += 1
+            s["mama_bos"] += bool(d.icerik("mama") and d.icerik("mama").doluluk == "bos")
+            s["su_bos"] += bool(d.icerik("su") and d.icerik("su").doluluk == "bos")
+            s["acik_ariza"] += bool(d.acik_arizalar)
+            s["kritik"] += d.kritik
+        idler = [k.id for k in kaplar]
+        bildirim_7g = doldurma_7g = 0
+        son = None
+        if idler:
+            son_7g = select(func.count(Bildirim.id)).where(Bildirim.kap_id.in_(idler), Bildirim.tarih > yedi_gun_once)
+            bildirim_7g = db.scalar(son_7g)
+            doldurma_7g = db.scalar(son_7g.where(Bildirim.tur == "dolduruldu"))
+            son = db.scalar(select(func.max(Bildirim.tarih)).where(Bildirim.kap_id.in_(idler)))
+        sonuc.append(BolgeRaporu(bolge=bolge.ad, kod_on=bolge.kod_on, kap_sayisi=len(kaplar),
+                                 bildirim_7g=bildirim_7g, doldurma_7g=doldurma_7g, son_bildirim=son, **s))
+    return sonuc
 
 
 @router.get("/panel/arizalar", response_model=list[ArizaKaydi])

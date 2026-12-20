@@ -83,6 +83,23 @@ async function raporYukle() {
     ["Açık arıza", v.acik_ariza], ["Kritik", v.kritik], ["Son 24 saat bildirim", v.bildirim_24s],
   ];
   $("rapor").innerHTML = kutular.map(([ad, s]) => `<div class="sayi"><strong>${s}</strong><span>${ad}</span></div>`).join("");
+  bolgeRaporuYukle();
+}
+
+/* ---------- PK-36: BÖLGE İSTATİSTİKLERİ ---------- */
+async function bolgeRaporuYukle() {
+  const govde = $("bolge-raporu");
+  try {
+    const satirlar = await yetkiliApi("/api/panel/bolgeler");
+    const vurgu = (n) => (n > 0 ? `<b class="dikkat">${n}</b>` : n);
+    govde.innerHTML = satirlar.map((b) => `<tr>
+        <td><b>${esc(b.bolge)}</b></td><td>${b.kap_sayisi}</td><td>${b.dolu}</td><td>${vurgu(b.bos)}</td>
+        <td>${vurgu(b.mama_bos)}</td><td>${vurgu(b.su_bos)}</td><td>${vurgu(b.acik_ariza)}</td><td>${vurgu(b.kritik)}</td>
+        <td>${b.bildirim_7g}</td><td>${b.doldurma_7g}</td><td>${b.son_bildirim ? zamanMetni(b.son_bildirim) : "–"}</td>
+      </tr>`).join("");
+  } catch {
+    govde.innerHTML = `<tr><td colspan="11" class="bos-durum">Bölge istatistikleri yüklenemedi.</td></tr>`;
+  }
 }
 
 /* ---------- ARIZALAR ---------- */

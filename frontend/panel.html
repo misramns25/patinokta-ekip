@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PatiKap – Belediye Paneli</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
   <link rel="stylesheet" href="/static/css/stil.css">
 </head>
 <body>
@@ -34,6 +36,16 @@
     <section class="kart">
       <h2>Genel durum</h2>
       <div id="rapor" class="sayilar">Yükleniyor…</div>
+    </section>
+
+    <section class="kart">
+      <h2>Bölge istatistikleri <small class="bos-durum">(son 7 gün)</small></h2>
+      <div class="tablo-kap">
+        <table>
+          <thead><tr><th>Bölge</th><th>Kap</th><th>Dolu</th><th>Boş</th><th>Mama bitmiş</th><th>Su bitmiş</th><th>Açık arıza</th><th>Kritik</th><th>Bildirim (7 gün)</th><th>Doldurma (7 gün)</th><th>Son bildirim</th></tr></thead>
+          <tbody id="bolge-raporu"><tr><td colspan="11">Yükleniyor…</td></tr></tbody>
+        </table>
+      </div>
     </section>
 
     <section class="kart">

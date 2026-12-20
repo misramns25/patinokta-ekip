@@ -395,3 +395,22 @@ def test_eski_icerigsiz_bildirim_tum_iceriklere_uygulanir():
         db.commit()
     durumlar = {i["icerik"]: i["doluluk"] for i in istemci().get("/api/kap/HB-009").json()["icerikler"]}
     assert durumlar == {"mama": "dolu", "su": "dolu"}
+
+
+# ---------- PK-36: bölge istatistikleri (belediye) ----------
+def test_bolge_raporu_yalnizca_belediyeye_acik():
+    assert istemci().get("/api/panel/bolgeler").status_code == 401
+    assert istemci().get("/api/panel/bolgeler", headers=gonullu_basligi()).status_code == 403
+
+
+def test_bolge_raporu_bolge_bolge_hesaplar():
+    bildir("HB-001", "bos", "1.1.1.1")
+    bildir("HB-002", "dolduruldu", "2.2.2.2")
+    bildir("HB-002", "kirik", "3.3.3.3")
+    veri = istemci().get("/api/panel/bolgeler", headers=belediye_basligi()).json()
+    hb = next(b for b in veri if b["kod_on"] == "HB")
+    assert hb["kap_sayisi"] == 2 and hb["bos"] == 1 and hb["mama_bos"] == 1 and hb["su_bos"] == 0
+    assert hb["acik_ariza"] == 1 and hb["bildirim_7g"] == 3 and hb["doldurma_7g"] == 1
+    assert hb["son_bildirim"] is not None
+    al = next(b for b in veri if b["kod_on"] == "AL")
+    assert al["kap_sayisi"] == 0 and al["bildirim_7g"] == 0 and al["son_bildirim"] is None
