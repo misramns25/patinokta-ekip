@@ -72,6 +72,7 @@ async function panelAc() {
   haritaKur();
   arizalariYukle();
   listeYukle();
+  personelYukle();
 }
 
 /* ---------- RAPOR ---------- */
@@ -115,7 +116,7 @@ async function arizalariYukle() {
       <tr class="${a.oncelikli ? "oncelikli" : ""}">
         <td><b>${esc(a.kap_kod)}</b></td>
         <td>${esc(a.lokasyon)}<br><small>${esc(a.kap_aciklama)}</small></td>
-        <td>${ARIZA_ADI[a.tur] || esc(a.tur)}</td>
+        <td>${ARIZA_ADI[a.tur] || esc(a.tur)}${!a.oncelikli && !a.foto_var ? `<br><small class="dogrulanmadi">Doğrulanmadı: tek kişi, fotoğrafsız</small>` : ""}</td>
         <td>${esc(a.not_metni) || "–"}${a.foto_var ? `<br><button class="btn kucuk ikincil" data-foto="${a.id}">📷 Fotoğraf</button>` : ""}</td>
         <td>${zamanMetni(a.tarih)}</td>
         <td><button class="btn kucuk" data-coz="${a.id}">Çözüldü</button></td>
@@ -207,6 +208,14 @@ $("ekle").addEventListener("click", async () => {
 });
 
 /* ---------- KAP LİSTESİ ---------- */
+// PK-40: Mama ve su için ayrı son doldurulma
+const ICERIK_SIMGE = { mama: "🍖", su: "💧" };
+function icerikDoldurma(k) {
+  if (!k.icerikler || !k.icerikler.length) return k.son_doldurulma ? zamanMetni(k.son_doldurulma) : "–";
+  return k.icerikler.map((i) =>
+    `${ICERIK_SIMGE[i.icerik]} ${i.son_doldurulma ? zamanMetni(i.son_doldurulma) : "hiç doldurulmadı"}`).join("<br>");
+}
+
 async function listeYukle() {
   const govde = $("liste");
   try {
@@ -216,9 +225,9 @@ async function listeYukle() {
         <td><a href="/kap/${encodeURIComponent(k.kod)}" target="_blank"><b>${esc(k.kod)}</b></a></td>
         <td>${esc(k.lokasyon)}<br><small>${esc(k.aciklama)}</small></td>
         <td>${TURLER[k.tur]}</td>
-        <td>${rozet(k.durum)}${k.mama ? `<br><small>🍖 ${DURUMLAR[k.mama].etiket}</small>` : ""}${k.su ? `<br><small>💧 ${DURUMLAR[k.su].etiket}</small>` : ""}</td>
+        <td>${rozet(k.durum)}${k.mama ? `<br><small>🍖 ${DURUMLAR[k.mama].etiket}</small>` : ""}${k.su ? `<br><small>💧 ${DURUMLAR[k.su].etiket}</small>` : ""}${k.acik_ariza_sayisi && !k.ariza_dogrulandi ? `<br><small class="dogrulanmadi">Arıza bildirimi doğrulanmadı</small>` : ""}</td>
         <td>${zamanMetni(k.son_bildirim)}</td>
-        <td>${k.son_doldurulma ? zamanMetni(k.son_doldurulma) : "–"}</td>
+        <td>${icerikDoldurma(k)}</td>
         <td><a href="/api/kap/${encodeURIComponent(k.kod)}/qr" target="_blank">QR</a></td>
         <td><button class="btn kucuk ikincil" data-kaldir="${esc(k.kod)}">Kaldır</button></td>
       </tr>`).join("");
@@ -241,5 +250,48 @@ async function kapKaldir(kod) {
     $("liste-mesaj").className = "mesaj hata";
   }
 }
+
+/* ---------- PK-39: BELEDİYE PERSONELİ ---------- */
+async function personelYukle() {
+  try {
+    const kisiler = await yetkiliApi("/api/panel/personel");
+    $("personel-liste").innerHTML = kisiler.map((k) => `<li><b>${esc(k.ad)}</b> · ${esc(k.email)}</li>`).join("");
+  } catch { /* liste gelmezse boş kalır */ }
+}
+
+async function personelEkle() {
+  const email = $("personel-email").value.trim();
+  if (!email) return;
+  try {
+    const k = await yetkiliApi("/api/panel/personel", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, rol: "belediye" }),
+    });
+    $("personel-mesaj").textContent = `${k.ad} artık belediye personeli. Bir sonraki girişinde paneli açabilir.`;
+    $("personel-mesaj").className = "mesaj tamam";
+    $("personel-email").value = "";
+    personelYukle();
+  } catch (e) {
+    $("personel-mesaj").textContent = e.message;
+    $("personel-mesaj").className = "mesaj hata";
+  }
+}
+$("personel-ekle").addEventListener("click", personelEkle);
+
+/* ---------- PK-40: VERİ TEMİZLİĞİ ---------- */
+async function veriTemizle() {
+  if (!confirm("90 günden eski doluluk bildirimleri ve çözülmüş arızalar, 30 günden eski çözülmüş arıza fotoğrafları silinecek. Açık arızalar ve son doldurulma kayıtları korunur. Devam edilsin mi?")) return;
+  try {
+    const s = await yetkiliApi("/api/panel/temizlik", { method: "POST" });
+    $("temizlik-mesaj").textContent = `Silinen: ${s.silinen_doluluk} doluluk bildirimi, ${s.silinen_ariza} eski arıza, ${s.silinen_foto} fotoğraf.`;
+    $("temizlik-mesaj").className = "mesaj tamam";
+    raporYukle();
+  } catch (e) {
+    $("temizlik-mesaj").textContent = e.message;
+    $("temizlik-mesaj").className = "mesaj hata";
+  }
+}
+$("temizle").addEventListener("click", veriTemizle);
 
 if (token) panelAc();

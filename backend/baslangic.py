@@ -13,6 +13,7 @@ from sqlalchemy import inspect, select, text
 from auth import sifre_hashle
 from database import Base, SessionLocal, engine
 from models import Kap, Kullanici, Lokasyon
+from temizlik import eski_verileri_temizle
 
 log = logging.getLogger("patikap")
 
@@ -47,6 +48,9 @@ def hazirla() -> None:
     Base.metadata.create_all(engine)
     sutunlari_guncelle()
     with SessionLocal() as db:
+        sonuc = eski_verileri_temizle(db)   # PK-40: eski veriler birikmesin
+        if any(sonuc.sozluk().values()):
+            log.info("Eski veriler temizlendi: %s", sonuc.sozluk())
         if db.scalar(select(Lokasyon.id).limit(1)) is None:
             for ad, kod_on, enlem, boylam in BOLGELER:
                 db.add(Lokasyon(ad=ad, kod_on=kod_on, enlem=enlem, boylam=boylam))

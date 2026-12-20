@@ -10,7 +10,7 @@ from database import get_db
 from durum import ARIZA_TURLERI, kap_durumu
 from models import Bildirim, Kap, Kullanici, Lokasyon, simdi_utc
 from routers.kap import kap_ozet
-from schemas import ArizaKaydi, BolgeRaporu, KapEkle, KapOzet, Rapor
+from schemas import ArizaKaydi, BolgeRaporu, KapEkle, KapOzet, PersonelIstek, PersonelKaydi, Rapor
 
 router = APIRouter(prefix="/api", tags=["belediye paneli"], dependencies=[Depends(belediye_gerekli)])
 
@@ -131,3 +131,35 @@ def kap_pasiflestir(kod: str, db: Session = Depends(get_db)):
     kap.aktif = False
     db.commit()
     return {"mesaj": f"{kap.kod} kaldırıldı"}
+
+
+# ---------- PK-39: Belediye personeli yetkisi ----------
+@router.get("/panel/personel", response_model=list[PersonelKaydi], summary="Belediye personeli listesi")
+def personel_listesi(db: Session = Depends(get_db)):
+    kisiler = db.scalars(select(Kullanici).where(Kullanici.rol == "belediye").order_by(Kullanici.ad)).all()
+    return [PersonelKaydi(ad=k.ad, email=k.email, rol=k.rol) for k in kisiler]
+
+
+@router.patch("/panel/personel", response_model=PersonelKaydi, summary="Kayıtlı bir gönüllüye belediye yetkisi ver ya da geri al")
+def personel_yetkisi(istek: PersonelIstek, db: Session = Depends(get_db),
+                     ben: Kullanici = Depends(belediye_gerekli)):
+    """Şifre burada belirlenmez: kişi önce /gonullu sayfasından kendi şifresiyle kayıt olur,
+    sonra belediye personeli onu e-postasıyla yetkilendirir."""
+    kisi = db.scalar(select(Kullanici).where(func.lower(Kullanici.email) == istek.email.lower()))
+    if kisi is None:
+        raise HTTPException(status_code=404, detail="Bu e-postayla kayıtlı kimse yok. Önce /gonullu sayfasından kayıt olmalı.")
+    if kisi.id == ben.id and istek.rol != "belediye":
+        raise HTTPException(status_code=400, detail="Kendi belediye yetkinizi kaldıramazsınız")
+    kisi.rol = istek.rol
+    db.commit()
+    return PersonelKaydi(ad=kisi.ad, email=kisi.email, rol=kisi.rol)
+
+
+# ---------- PK-40: Veri temizliği ----------
+@router.post("/panel/temizlik", summary="Eski bildirimleri ve fotoğrafları temizle")
+def temizlik(db: Session = Depends(get_db)):
+    """90 günden eski doluluk bildirimleri ve çözülmüş arızalar, 30 günden eski çözülmüş
+    arıza fotoğrafları silinir. Açık arızalara ve son doldurulma kayıtlarına dokunulmaz.
+    Site her açıldığında da kendiliğinden çalışır."""
+    from temizlik import eski_verileri_temizle
+    return eski_verileri_temizle(db).sozluk()

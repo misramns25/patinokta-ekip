@@ -63,6 +63,8 @@ class KapOzet(BaseModel):
     durum: HaritaDurumu
     son_bildirim: datetime | None
     son_doldurulma: datetime | None
+    icerikler: list["IcerikYanit"] = []     # PK-40: mama ve su için ayrı son güncelleme / son doldurulma
+    ariza_dogrulandi: bool = False          # PK-40: tek kişinin fotoğrafsız bildirimi doğrulanmamış sayılır
     acik_ariza_sayisi: int
 
 
@@ -145,6 +147,18 @@ class BolgeRaporu(BaseModel):
     bildirim_7g: int
     doldurma_7g: int
     son_bildirim: datetime | None = None
+
+
+class PersonelIstek(BaseModel):
+    """PK-39: Kayıtlı bir gönüllüye belediye yetkisi ver ya da geri al."""
+    email: EmailStr
+    rol: Literal["belediye", "gonullu"] = "belediye"
+
+
+class PersonelKaydi(BaseModel):
+    ad: str
+    email: str
+    rol: str
 
 
 class ArizaKaydi(BaseModel):

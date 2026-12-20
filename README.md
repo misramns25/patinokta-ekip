@@ -204,13 +204,17 @@ Canlı ve denenebilir belge: **https://patikap.onrender.com/docs** (Swagger; kim
 | POST | `/api/auth/giris` | Herkes | Giriş, JWT döner |
 | GET | `/api/panel/rapor` | Belediye | Toplam, dolu, boş, bilinmiyor, açık arıza, kritik, son 24 saat |
 | GET | `/api/panel/bolgeler` | Belediye | Bölge bölge: kap, dolu, boş, mama/su bitmiş, açık arıza, kritik, son 7 gün bildirim ve doldurma, son bildirim |
+| GET / PATCH | `/api/panel/personel` | Belediye | Personel listesi / kayıtlı bir gönüllüye belediye yetkisi ver |
+| POST | `/api/panel/temizlik` | Belediye | Eski bildirimleri ve fotoğrafları temizle |
 | GET | `/api/panel/arizalar` | Belediye | Açık kırık/kirli bildirimleri, öncelikliler üstte |
 | PATCH | `/api/bildirim/{id}/coz` | Belediye | Arızayı (o kaptaki aynı türden tüm açık kayıtlarla) kapatır |
 | POST | `/api/kap` | Belediye | Yeni kap ekler, sıradaki kodu (HB-004 gibi) kendisi verir |
 
 **İş kuralları** (`backend/durum.py`, `backend/routers/kap.py`)
 
-- Aynı cihaz aynı kabın aynı içeriği (mama, su ya da arıza) için 10 dakikada en fazla 1 bildirim yapabilir (cihaz, IP'nin SHA-256 özetiyle tanınır; ham IP saklanmaz).
+- Aynı cihaz aynı kabın aynı içeriği (mama, su ya da arıza) için 10 dakikada en fazla 1 bildirim yapabilir
+- **Yanlış alarm koruması:** tek kişinin fotoğrafsız kırık/kirli bildirimi haritanın rengini değiştirmez; ikinci bir kişi aynı kabı bildirince ya da fotoğraf eklenince doğrulanır. Belediye panelinde "Doğrulanmadı" etiketiyle yine görünür
+- **Veri temizliği:** 90 günden eski doluluk bildirimleri ve çözülmüş arızalar, 30 günden eski çözülmüş arıza fotoğrafları site açılırken silinir; açık arızalar ve her kabın son doldurulma kaydı korunur (cihaz, IP'nin SHA-256 özetiyle tanınır; ham IP saklanmaz).
 - "Dolu" veya "Ben doldurdum" bilgisi 24 saatten eskiyse kap "bilinmiyor" görünür.
 - Son bildirimi 48 saatten eski olan kap **kritik** sayılır; hiç bildirimi olmayan yeni kap "bilinmiyor" (gri) görünür.
 - Haritadaki renk önceliği: kritik › kırık/kirli › boş › dolu › bilinmiyor.
@@ -290,6 +294,12 @@ Jira proje anahtarı: **PK** · Sprint süresi: 2 hafta
 | PK-34 | Rapor sorguları ve indeksler (db/raporlar.sql) | Nihal |
 | PK-35 | Turkuaz–kahverengi tema ve mama kabı simgeli butonlar | Ortak (frontend) |
 | PK-36 | Belediye panelinde bölge istatistikleri (GET /api/panel/bolgeler) | Ortak (backend + frontend) |
+| PK-37 | Bölge istatistiklerini CSV (Excel) olarak indirme | Uğur |
+| PK-38 | Belediye panelinde bölge istatistikleri grafiği | Esmanur |
+| PK-39 | Panelden belediye personeli yetkisi verme | Ortak (backend + frontend) |
+| PK-40 | Yanlış alarm koruması, mama/su son doldurulma, veri temizliği | Ortak |
+
+PK-32 ve PK-33 iptal edildi: bölge istatistikleri PK-36 ile belediye paneline eklendi.
 
 Görevlerin güncel durumu (kimin tamamladığı dahil) `PROJE_DURUMU.md` dosyasında ve Jira'da.
 
@@ -325,7 +335,7 @@ uvicorn main:app --reload
 
 Ardından: `http://localhost:8000/harita`, `http://localhost:8000/panel`, `http://localhost:8000/kap/HB-001`, `http://localhost:8000/docs`
 
-Testler (PostgreSQL gerekmez, geçici SQLite kullanır): `backend` klasöründe `pytest -q` → 45 test
+Testler (PostgreSQL gerekmez, geçici SQLite kullanır): `backend` klasöründe `pytest -q` → 51 test
 
 Proje klasör yapısı:
 

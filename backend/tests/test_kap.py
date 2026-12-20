@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 os.environ["DATABASE_URL"] = "sqlite:///./test_patikap.db"
 
 import pytest  # noqa: E402
+from sqlalchemy import select  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from auth import sifre_hashle  # noqa: E402
@@ -134,9 +135,20 @@ def test_kaplar_listesi_ve_harita_durumlari():
 def test_ariza_haritada_bostan_once_gelir():
     bildir("HB-001", "bos", "1.1.1.1")
     bildir("HB-001", "kirli", "2.2.2.2")
+    bildir("HB-001", "kirli", "3.3.3.3")      # ikinci kişi doğruladı
     kap = next(k for k in istemci().get("/api/kaplar").json() if k["kod"] == "HB-001")
     assert kap["durum"] == "ariza"
-    assert kap["acik_ariza_sayisi"] == 1
+    assert kap["ariza_dogrulandi"] is True
+    assert kap["acik_ariza_sayisi"] == 2
+
+
+def test_tek_kisinin_fotografsiz_arizasi_yanlis_alarm_sayilmaz():
+    bildir("HB-001", "bos", "1.1.1.1")
+    bildir("HB-001", "kirik", "2.2.2.2")
+    kap = next(k for k in istemci().get("/api/kaplar").json() if k["kod"] == "HB-001")
+    assert kap["durum"] == "bos"                 # harita rengi değişmedi
+    assert kap["acik_ariza_sayisi"] == 1          # ama belediye listesinde görünüyor
+    assert kap["ariza_dogrulandi"] is False
 
 
 def test_lokasyonlar():
@@ -414,3 +426,55 @@ def test_bolge_raporu_bolge_bolge_hesaplar():
     assert hb["son_bildirim"] is not None
     al = next(b for b in veri if b["kod_on"] == "AL")
     assert al["kap_sayisi"] == 0 and al["bildirim_7g"] == 0 and al["son_bildirim"] is None
+
+
+# ---------- PK-39: belediye personeli yetkisi ----------
+def test_gonullu_belediye_personeli_yapilir_ve_panele_girer():
+    gonullu = gonullu_basligi()
+    assert istemci().get("/api/panel/rapor", headers=gonullu).status_code == 403
+    r = istemci().patch("/api/panel/personel", json={"email": "GONULLU@test.com", "rol": "belediye"},
+                        headers=belediye_basligi())
+    assert r.status_code == 200 and r.json()["rol"] == "belediye"
+    assert istemci().get("/api/panel/rapor", headers=gonullu).status_code == 200
+    liste = istemci().get("/api/panel/personel", headers=belediye_basligi()).json()
+    assert {k["email"] for k in liste} == {"belediye@test.com", "gonullu@test.com"}
+
+
+def test_personel_yetkisi_kurallari():
+    gonullu = gonullu_basligi()
+    assert istemci().patch("/api/panel/personel", json={"email": "belediye@test.com", "rol": "belediye"},
+                           headers=gonullu).status_code == 403
+    assert istemci().patch("/api/panel/personel", json={"email": "yok@test.com"},
+                           headers=belediye_basligi()).status_code == 404
+    assert istemci().patch("/api/panel/personel", json={"email": "belediye@test.com", "rol": "gonullu"},
+                           headers=belediye_basligi()).status_code == 400
+
+
+# ---------- PK-40: içerik ayrıntısı ve veri temizliği ----------
+def test_kap_ozeti_mama_su_ayri_doldurulma():
+    istemci("1.1.1.1").post("/api/kap/HB-001/bildirim", json={"tur": "dolduruldu"})
+    kap = next(k for k in istemci().get("/api/kaplar").json() if k["kod"] == "HB-001")
+    assert kap["icerikler"][0]["icerik"] == "mama" and kap["icerikler"][0]["son_doldurulma"]
+
+
+def test_eski_veriler_temizlenir_son_doldurma_korunur():
+    from temizlik import eski_verileri_temizle
+    eski = simdi_utc() - timedelta(days=120)
+    with SessionLocal() as db:
+        db.add(Bildirim(kap_id=1, tur="dolu", icerik="mama", cihaz_izi="a", tarih=eski))
+        db.add(Bildirim(kap_id=1, tur="dolduruldu", icerik="mama", cihaz_izi="a", tarih=eski))
+        db.add(Bildirim(kap_id=1, tur="dolduruldu", icerik="mama", cihaz_izi="b", tarih=eski + timedelta(days=1)))
+        db.add(Bildirim(kap_id=1, tur="kirik", cihaz_izi="c", durum="cozuldu", tarih=eski))
+        db.add(Bildirim(kap_id=1, tur="kirli", cihaz_izi="d", durum="acik", tarih=eski))
+        db.add(Bildirim(kap_id=1, tur="bos", icerik="mama", cihaz_izi="e", tarih=simdi_utc()))
+        db.commit()
+        sonuc = eski_verileri_temizle(db)
+        kalan = {(b.tur, b.cihaz_izi) for b in db.scalars(select(Bildirim))}
+    assert sonuc.silinen_doluluk == 2 and sonuc.silinen_ariza == 1
+    assert kalan == {("dolduruldu", "b"), ("kirli", "d"), ("bos", "e")}
+
+
+def test_temizlik_yalnizca_belediye():
+    assert istemci().post("/api/panel/temizlik").status_code == 401
+    r = istemci().post("/api/panel/temizlik", headers=belediye_basligi())
+    assert r.status_code == 200 and set(r.json()) == {"silinen_doluluk", "silinen_ariza", "silinen_foto"}

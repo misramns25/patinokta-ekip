@@ -50,6 +50,9 @@ def kap_ozet(db: Session, kap: Kap) -> KapOzet:
         son_bildirim=d.son_bildirim,
         son_doldurulma=d.son_doldurulma,
         acik_ariza_sayisi=len(d.acik_arizalar),
+        icerikler=[IcerikYanit(icerik=i.icerik, doluluk=i.doluluk, son_guncelleme=i.son_guncelleme,
+                               son_doldurulma=i.son_doldurulma) for i in d.icerikler],
+        ariza_dogrulandi=d.ariza_dogrulandi,
     )
 
 

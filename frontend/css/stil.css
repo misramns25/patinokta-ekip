@@ -109,3 +109,7 @@ tr.oncelikli td { background: #FBE7DA; }
 .bos-durum { color: var(--soluk); }
 
 .dikkat { color: #B5551B; }
+.personel-form { display: flex; gap: 10px; flex-wrap: wrap; }
+.personel-form input { flex: 1; min-width: 220px; }
+.personel-liste { margin: 10px 0 0; padding-left: 20px; }
+.dogrulanmadi { color: var(--soluk); font-style: italic; }

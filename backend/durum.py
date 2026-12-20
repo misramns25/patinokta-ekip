@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from models import Bildirim, Kap, simdi_utc
+from models import Bildirim, Foto, Kap, simdi_utc
 
 ESKIME_SURESI = timedelta(hours=24)   # 24 saatten eski "dolu" bilgisi güvenilmez
 KRITIK_SURESI = timedelta(hours=48)   # son bildirim 48 saatten eskiyse kap kritik
@@ -38,13 +38,16 @@ class KapDurumu:
     acik_arizalar: list[Bildirim]
     kritik: bool
     icerikler: list[IcerikDurumu] = field(default_factory=list)
+    # PK-40: Yanlış alarm koruması. Tek kişinin fotoğrafsız kırık/kirli bildirimi haritayı
+    # değiştirmez; ikinci bir kişi aynı arızayı bildirince ya da fotoğraf eklenince doğrulanır.
+    ariza_dogrulandi: bool = False
 
     @property
     def harita_durumu(self) -> str:
         """Haritadaki renk. Öncelik: kritik > arıza > boş > dolu > bilinmiyor."""
         if self.kritik:
             return "kritik"
-        if self.acik_arizalar:
+        if self.acik_arizalar and self.ariza_dogrulandi:
             return "ariza"
         return self.doluluk
 
@@ -104,7 +107,13 @@ def kap_durumu(db: Session, kap: Kap) -> KapDurumu:
         )
     )
 
+    cihazlar = {a.cihaz_izi for a in arizalar}
+    fotolu = bool(arizalar) and db.scalar(
+        select(Foto.id).where(Foto.bildirim_id.in_([a.id for a in arizalar])).limit(1)) is not None
+    ariza_dogrulandi = len(cihazlar) >= 2 or fotolu
+
     return KapDurumu(
+        ariza_dogrulandi=ariza_dogrulandi,
         doluluk=genel_doluluk([i.doluluk for i in icerikler]),
         son_doluluk_tarihi=max(tarihler) if tarihler else None,
         son_doldurulma=max(doldurmalar) if doldurmalar else None,

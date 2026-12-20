@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="/static/css/stil.css?v=35">
+  <link rel="stylesheet" href="/static/css/stil.css?v=39">
 </head>
 <body>
   <header class="ust">
@@ -86,16 +86,33 @@
       <h2>Tüm kaplar</h2>
       <div class="tablo-kap">
         <table>
-          <thead><tr><th>Kod</th><th>Yer</th><th>Tür</th><th>Durum</th><th>Son bildirim</th><th>Son doldurulma</th><th>QR</th><th></th></tr></thead>
+          <thead><tr><th>Kod</th><th>Yer</th><th>Tür</th><th>Durum</th><th>Son bildirim</th><th>Son doldurulma (mama / su)</th><th>QR</th><th></th></tr></thead>
           <tbody id="liste"></tbody>
         </table>
       </div>
       <p id="liste-mesaj" class="mesaj"></p>
     </section>
+    <section class="kart">
+      <h2>Belediye personeli</h2>
+      <p class="bos-durum">Yeni personel önce <a href="/gonullu">/gonullu</a> sayfasından kendi şifresiyle kayıt olur; sonra buraya e-postasını yazıp yetki verirsiniz.</p>
+      <div class="personel-form">
+        <input id="personel-email" type="email" placeholder="ornek@eposta.com" aria-label="Personelin e-postası">
+        <button id="personel-ekle" class="btn" type="button">Belediye yetkisi ver</button>
+      </div>
+      <p id="personel-mesaj" class="mesaj" role="status"></p>
+      <ul id="personel-liste" class="personel-liste"></ul>
+    </section>
+
+    <section class="kart">
+      <h2>Veri temizliği</h2>
+      <p class="bos-durum">Veritabanında gereksiz veri birikmesin diye site her açıldığında eski kayıtları kendisi siler: 90 günden eski doluluk bildirimleri ve çözülmüş arızalar, 30 günden eski çözülmüş arıza fotoğrafları. Açık arızalar ve her kabın son doldurulma kaydı korunur.</p>
+      <button id="temizle" class="btn kucuk ikincil" type="button">Şimdi temizle</button>
+      <p id="temizlik-mesaj" class="mesaj" role="status"></p>
+    </section>
   </main>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="/static/js/ortak.js?v=35"></script>
-  <script src="/static/js/panel.js?v=35"></script>
+  <script src="/static/js/panel.js?v=39"></script>
 </body>
 </html>
