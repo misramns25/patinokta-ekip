@@ -1,20 +1,24 @@
 /* Harita ve yönetici paneli ortak stili */
 :root {
-  --yazi: #1f2a2e;
-  --soluk: #55666a;
-  --zemin: #f2f6f5;
-  --kart: #ffffff;
-  --cizgi: #d5e0de;
-  --vurgu: #0f766e;
-  --kritik: #d64545;
-  --tamam: #2f9e6b;
+  /* PK-35: turkuaz–kahverengi tema */
+  --yazi: #3A2417;
+  --soluk: #7A6656;
+  --zemin: #F6EFE4;
+  --kart: #FFFBF5;
+  --cizgi: #EADCC8;
+  --vurgu: #11706B;
+  --vurgu-acik: #4FC6BD;
+  --kahve: #8A5A35;
+  --koyu: #3A2417;
+  --kritik: #B53A2A;
+  --tamam: #11706B;
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--yazi);
   background: var(--zemin);
   line-height: 1.5;
@@ -22,22 +26,24 @@ body {
 
 .ust {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 10px 16px; background: var(--vurgu); color: #fff;
+  padding: 12px 18px; background: var(--koyu); color: var(--zemin);
+  border-bottom: 4px solid var(--vurgu-acik);
 }
-.ust h1 { margin: 0; font-size: 18px; }
+.ust h1 { margin: 0; font-size: 20px; font-family: "Fredoka", "Nunito Sans", sans-serif; font-weight: 600; }
+h1, h2, h3 { font-family: "Fredoka", "Nunito Sans", sans-serif; font-weight: 600; }
 .ust small { opacity: .85; }
-.ust a, .ust button.bag { color: #fff; font-weight: 600; background: none; border: 0; cursor: pointer; font-size: 14px; }
+.ust a, .ust button.bag { color: var(--zemin); font-weight: 600; background: none; border: 0; cursor: pointer; font-size: 14px; }
 
 .gizli { display: none !important; }
 
 /* ---------- Harita sayfası ---------- */
 .harita-sayfa { display: flex; flex-direction: column; height: 100vh; }
-#bolgeler { padding: 8px 16px; background: #e6f2f0; display: flex; flex-wrap: wrap; gap: 8px; }
+#bolgeler { padding: 8px 16px; background: #EFE4D4; display: flex; flex-wrap: wrap; gap: 8px; }
 .cip {
-  padding: 6px 12px; border: 1px solid var(--vurgu); border-radius: 16px;
-  background: #fff; color: var(--vurgu); font-size: 14px; cursor: pointer;
+  padding: 6px 14px; border: 2px solid var(--kahve); border-radius: 18px;
+  background: var(--kart); color: var(--kahve); font-size: 14px; font-weight: 700; cursor: pointer;
 }
-.cip.aktif { background: var(--vurgu); color: #fff; }
+.cip.aktif { background: var(--kahve); color: var(--zemin); }
 #ozet { padding: 6px 16px; background: #fff; border-bottom: 1px solid var(--cizgi); font-size: 14px; }
 #harita { flex: 1; min-height: 300px; }
 
@@ -47,12 +53,15 @@ body {
 }
 .nokta { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
 .popup-baslik { font-weight: 700; font-size: 15px; }
-.popup-link { display: inline-block; margin-top: 6px; color: var(--vurgu); font-weight: 600; }
+.popup-link { display: inline-block; margin-top: 6px; color: var(--vurgu); font-weight: 700; }
+.leaflet-popup-content-wrapper { border-radius: 14px; }
+.ust h1 .kap-simge, .logo-kap { width: 34px; height: 22px; vertical-align: -3px; margin-right: 6px; }
 
 /* ---------- Panel ---------- */
 .panel-ic { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
 .kart {
-  background: var(--kart); border: 1px solid var(--cizgi); border-radius: 12px; padding: 16px;
+  background: var(--kart); border: 1px solid var(--cizgi); border-radius: 18px; padding: 18px;
+  box-shadow: 0 4px 14px rgba(58,36,23,.06);
 }
 .kart h2 { margin: 0 0 12px; font-size: 17px; }
 .giris-kart { max-width: 380px; margin: 40px auto; }
@@ -60,26 +69,28 @@ body {
 label { display: block; font-size: 14px; font-weight: 600; margin: 10px 0 4px; }
 input, select, textarea {
   width: 100%; padding: 9px 10px; font: inherit;
-  border: 1px solid var(--cizgi); border-radius: 8px; background: #fff;
+  border: 2px solid var(--cizgi); border-radius: 10px; background: #fff;
 }
-input[readonly] { background: #f5f7f7; color: var(--soluk); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--vurgu-acik); }
+input[readonly] { background: #F2EBE2; color: var(--soluk); }
 
 .btn {
   padding: 10px 16px; font: inherit; font-weight: 600;
-  border: 0; border-radius: 8px; cursor: pointer;
-  background: var(--vurgu); color: #fff;
+  border: 0; border-radius: 12px; cursor: pointer;
+  background: var(--vurgu); color: var(--zemin);
 }
 .btn:disabled { opacity: .5; cursor: default; }
 .btn.kucuk { padding: 5px 10px; font-size: 13px; }
-.btn.ikincil { background: #e6f2f0; color: var(--vurgu); }
+.btn.ikincil { background: #DDF2EF; color: var(--vurgu); }
+.btn.kahve { background: var(--kahve); }
 
 .mesaj { min-height: 1.4em; margin: 8px 0 0; font-weight: 600; }
 .mesaj.hata { color: var(--kritik); }
 .mesaj.tamam { color: var(--tamam); }
 
 .sayilar { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
-.sayi { border: 1px solid var(--cizgi); border-radius: 10px; padding: 10px 12px; }
-.sayi strong { display: block; font-size: 26px; line-height: 1.2; }
+.sayi { border: 1px solid var(--cizgi); border-radius: 14px; padding: 10px 12px; background: var(--kart); border-top: 4px solid var(--vurgu); }
+.sayi strong { display: block; font-size: 28px; line-height: 1.2; font-family: "Fredoka", "Nunito Sans", sans-serif; color: var(--koyu); }
 .sayi span { font-size: 13px; color: var(--soluk); }
 
 .iki-sutun { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -90,9 +101,11 @@ input[readonly] { background: #f5f7f7; color: var(--soluk); }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--cizgi); vertical-align: top; }
 th { color: var(--soluk); font-weight: 600; }
-tr.oncelikli td { background: #fdecec; }
+tr.oncelikli td { background: #FBE7DA; }
 .rozet {
   display: inline-block; padding: 1px 8px; border-radius: 10px;
   color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap;
 }
 .bos-durum { color: var(--soluk); }
+
+.dikkat { color: #B5551B; }

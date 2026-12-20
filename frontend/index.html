@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PatiKap – Sokak Hayvanları İçin Mama ve Su Kabı Takibi</title>
   <meta name="description" content="Parktaki mama kabının QR kodunu okut, durumunu bildir. Belediye ve gönüllüler aynı haritada.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
   <link rel="stylesheet" href="/static/css/stil.css">
   <link rel="stylesheet" href="/static/css/tanitim.css">
 </head>
@@ -21,6 +23,7 @@
   <main>
     <section class="kahraman">
       <div class="kahraman-ic">
+        <div class="kahraman-kap" id="kahraman-kap" aria-hidden="true"></div>
         <h2>Parktaki mama kabı boş mu?<br>Okut, bildir, herkes görsün.</h2>
         <p>PatiKap, İzmir'deki sokak hayvanı mama ve su kaplarının durumunu belediye ve gönüllülerle tek haritada paylaşır. Uygulama indirmek yok: kabın üzerindeki QR kodu telefonunla okutman yeterli.</p>
         <div class="kahraman-butonlar">
@@ -80,6 +83,7 @@
 
   <script src="/static/js/ortak.js"></script>
   <script>
+    document.getElementById("kahraman-kap").innerHTML = kapSimge("doldur", "mama", { acik: true });
     (async () => {
       try {
         const [kaplar, bolgeler] = await Promise.all([apiGetir("/api/kaplar"), apiGetir("/api/lokasyonlar")]);

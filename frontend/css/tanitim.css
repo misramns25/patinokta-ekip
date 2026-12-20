@@ -1,27 +1,31 @@
 /* PK-27: Tanıtım sayfası (stil.css'teki renkleri kullanır) */
 .ust-baglantilar { display: flex; gap: 14px; flex-wrap: wrap; }
-.ust-baglantilar a { color: #fff; font-weight: 600; text-decoration: none; font-size: 14px; }
+.ust-baglantilar a { color: var(--zemin); font-weight: 600; text-decoration: none; font-size: 14px; }
 .ust-baglantilar a:hover { text-decoration: underline; }
 
 a.btn { display: inline-block; text-decoration: none; }
 
 .kahraman {
-  background: linear-gradient(135deg, #0f766e 0%, #14a08f 100%);
-  color: #fff;
+  background: linear-gradient(135deg, #11706B 0%, #1E9C97 60%, #4FC6BD 100%);
+  color: #FFFBF5;
+  position: relative; overflow: hidden;
   padding: 56px 16px;
 }
-.kahraman-ic { max-width: 820px; margin: 0 auto; }
+.kahraman-ic { max-width: 820px; margin: 0 auto; position: relative; }
+.kahraman-kap { position: absolute; right: -10px; top: -6px; width: 220px; height: 150px; opacity: .95; }
+@media (max-width: 700px) { .kahraman-kap { display: none; } }
 .kahraman h2 { margin: 0 0 14px; font-size: clamp(24px, 4.5vw, 38px); line-height: 1.2; }
 .kahraman p { margin: 0 0 22px; font-size: 17px; max-width: 640px; opacity: .95; }
 .kahraman-butonlar { display: flex; gap: 10px; flex-wrap: wrap; }
-.kahraman .btn { background: #fff; color: var(--vurgu); }
-.kahraman .btn.ikincil { background: transparent; color: #fff; border: 2px solid #fff; }
+.kahraman .btn { background: var(--koyu); color: var(--zemin); }
+.kahraman .btn.ikincil { background: transparent; color: #FFFBF5; border: 2px solid #FFFBF5; }
 
 .sayilar-bant {
+  position: relative; z-index: 1;
   max-width: 820px; margin: -26px auto 0; padding: 0 16px;
   display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
 }
-.sayilar-bant .sayi { background: #fff; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+.sayilar-bant .sayi { background: var(--kart); text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
 @media (max-width: 600px) { .sayilar-bant { grid-template-columns: repeat(3, 1fr); } }
 
 .bolum { max-width: 820px; margin: 40px auto; padding: 0 16px; }
@@ -29,11 +33,11 @@ a.btn { display: inline-block; text-decoration: none; }
 
 .adimlar { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 @media (max-width: 700px) { .adimlar { grid-template-columns: 1fr; } }
-.adimlar li { background: #fff; border: 1px solid var(--cizgi); border-radius: 12px; padding: 18px; }
+.adimlar li { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 18px; padding: 18px; border-top: 5px solid var(--kahve); }
 .adim-no {
   display: inline-flex; align-items: center; justify-content: center;
   width: 32px; height: 32px; border-radius: 50%;
-  background: var(--vurgu); color: #fff; font-weight: 700;
+  background: var(--kahve); color: var(--zemin); font-weight: 700; font-family: "Fredoka", sans-serif;
 }
 .adimlar h3 { margin: 10px 0 6px; font-size: 17px; }
 .adimlar p { margin: 0; color: var(--soluk); }

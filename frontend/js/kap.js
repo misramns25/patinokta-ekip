@@ -6,7 +6,7 @@ const ICERIK = {
   mama: { simge: "🍖", ad: "Mama", doldur: "Mamayı doldurdum" },
   su:   { simge: "💧", ad: "Su",   doldur: "Suyu doldurdum" },
 };
-const DOLULUK_METNI = { dolu: "Dolu 🟢", bos: "Boş 🔴", bilinmiyor: "Bilinmiyor" };
+const DOLULUK_METNI = { dolu: "Dolu", bos: "Boş", bilinmiyor: "Bilinmiyor" };
 const ARIZA_METNI = { kirik: "kırık", kirli: "kirli" };
 
 const $ = (id) => document.getElementById(id);
@@ -32,7 +32,8 @@ function durumKutulari(kap) {
     if (i.son_guncelleme) satirlar.push(`Son bildirim: ${zamanMetni(i.son_guncelleme)}`);
     if (i.son_doldurulma) satirlar.push(`Son doldurulma: ${zamanMetni(i.son_doldurulma)}`);
     return `<div class="durum durum-${i.doluluk}">
-        <span class="durum-ad">${bilgi.simge} ${bilgi.ad}</span>
+        ${kapSimge(i.doluluk, i.icerik)}
+        <span class="durum-ad">${bilgi.ad}</span>
         <span class="durum-metin">${DOLULUK_METNI[i.doluluk]}</span>
         <small>${satirlar.join(" · ")}</small>
       </div>`;
@@ -46,11 +47,11 @@ function butonSatirlari(kap) {
     return `<div class="satir">
         <p class="satir-baslik">${bilgi.simge} ${bilgi.ad}</p>
         <div class="izgara">
-          <button class="btn btn-dolu" data-tur="dolu" data-icerik="${i.icerik}">🟢 Dolu</button>
-          <button class="btn btn-bos" data-tur="bos" data-icerik="${i.icerik}">🔴 Boş</button>
+          <button class="btn btn-dolu" data-tur="dolu" data-icerik="${i.icerik}">${kapSimge("dolu", i.icerik)}<span>Dolu</span></button>
+          <button class="btn btn-bos" data-tur="bos" data-icerik="${i.icerik}">${kapSimge("bos", i.icerik)}<span>Boş</span></button>
         </div>
         <button class="btn btn-doldurdum ${i.doluluk === "bos" ? "vurgu" : ""}"
-                data-tur="dolduruldu" data-icerik="${i.icerik}">🥣 ${bilgi.doldur}</button>
+                data-tur="dolduruldu" data-icerik="${i.icerik}">${kapSimge("doldur", i.icerik, { acik: true })}<span>${bilgi.doldur}</span></button>
       </div>`;
   }).join("");
   $("icerik-satirlari").querySelectorAll("[data-tur]").forEach((b) => {
@@ -134,6 +135,8 @@ async function bildirimGonder(tur, notMetni, icerik = null) {
 }
 
 // Arıza butonları: önce not ve fotoğraf sorulur
+$("btn-kirik").insertAdjacentHTML("afterbegin", kapSimge("kirik"));
+$("btn-kirli").insertAdjacentHTML("afterbegin", kapSimge("kirli"));
 document.querySelectorAll(".btn-ariza").forEach((buton) => {
   buton.addEventListener("click", () => {
     seciliIsaretle(buton);

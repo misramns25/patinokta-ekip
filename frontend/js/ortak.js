@@ -1,7 +1,7 @@
 // Tüm sayfaların kullandığı ortak yardımcılar
 
 const DURUMLAR = {
-  dolu:       { renk: "#2f9e6b", etiket: "Dolu" },
+  dolu:       { renk: "#1E9C97", etiket: "Dolu" },
   bos:        { renk: "#e8a317", etiket: "Boş" },
   ariza:      { renk: "#7a5230", etiket: "Kırık / kirli" },
   kritik:     { renk: "#d64545", etiket: "Kritik (son bildirim 48 saatten eski)" },
@@ -56,4 +56,33 @@ function gonulluTokenKaydet(token) {
     if (token) localStorage.setItem(GONULLU_ANAHTAR, token);
     else localStorage.removeItem(GONULLU_ANAHTAR);
   } catch { /* depolama kapalı */ }
+}
+
+// PK-35: Mama kabı çizimleri (butonlarda ve durum kutularında)
+// kapSimge("dolu", "mama")  → içi mama dolu kap
+// durum: dolu | bos | doldur | kirik | kirli | bilinmiyor   içerik: mama | su
+function kapSimge(durum, icerik = "mama", { acik = false } = {}) {
+  const govde = durum === "bilinmiyor" ? "#B9ADA0" : (acik ? "#F6EFE4" : "#8A5A35");
+  const kenar = durum === "bilinmiyor" ? "#CFC5BA" : (acik ? "#FFFFFF" : "#A8714A");
+  const pati = acik ? "#11706B" : "#F6EFE4";
+  const mama = '<path d="M8 17 C12 5 52 5 56 17 Z" fill="#C99A62"/>' +
+    '<g fill="#8A5A35"><circle cx="20" cy="12" r="2.2"/><circle cx="28" cy="9" r="2.2"/><circle cx="36" cy="10.5" r="2.2"/><circle cx="44" cy="12.5" r="2.2"/><circle cx="31" cy="14" r="2"/></g>';
+  const su = '<path d="M7 17 C14 11 50 11 57 17 Z" fill="#4FC6BD"/><path d="M20 14.5 C25 13 30 13 34 13.6" stroke="#E6FAF8" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+  const dusen = icerik === "su"
+    ? '<g fill="#4FC6BD"><path d="M24 1 C26 4 27 5.5 24 7 C21 5.5 22 4 24 1 Z"/><path d="M40 0 C42 3 43 4.5 40 6 C37 4.5 38 3 40 0 Z"/></g>'
+    : '<g fill="#C99A62"><circle cx="24" cy="4" r="2"/><circle cx="33" cy="2" r="2"/><circle cx="41" cy="5" r="2"/></g>';
+  let ic = "", ust = "";
+  if (durum === "dolu") ic = icerik === "su" ? su : mama;
+  if (durum === "doldur") { ic = icerik === "su" ? su : mama; ust = dusen; }
+  if (durum === "kirik") ust = '<path d="M33 15 L29 22 L35 27 L30 34" stroke="#F6EFE4" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>';
+  if (durum === "kirli") ust = '<g fill="#4B3A22" opacity=".75"><circle cx="17" cy="25" r="2.6"/><circle cx="44" cy="29" r="3.2"/><circle cx="36" cy="22" r="1.8"/><circle cx="10" cy="17" r="1.8"/></g>' +
+    '<g stroke="#8A7A5A" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M22 10 C20 7 24 5 22 2"/><path d="M32 10 C30 7 34 5 32 2"/><path d="M42 10 C40 7 44 5 42 2"/></g>';
+  const yukseklik = (durum === "doldur" || durum === "kirli") ? "0 0 64 44" : "0 4 64 40";
+  return `<svg class="kap-simge" viewBox="${yukseklik}" aria-hidden="true" focusable="false">` +
+    ic +
+    `<rect x="2" y="15" width="60" height="5" rx="2.5" fill="${kenar}"/>` +
+    `<path d="M4 18 H60 C58 31 47 38 32 38 C17 38 6 31 4 18 Z" fill="${govde}"/>` +
+    `<rect x="20" y="37" width="24" height="5" rx="2" fill="${govde}"/>` +
+    `<g fill="${pati}" opacity=".9"><ellipse cx="32" cy="30" rx="3.6" ry="2.9"/><circle cx="27.8" cy="25.8" r="1.5"/><circle cx="32" cy="24.4" r="1.5"/><circle cx="36.2" cy="25.8" r="1.5"/></g>` +
+    ust + `</svg>`;
 }
