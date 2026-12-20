@@ -1,7 +1,7 @@
 // PK-49: Bağış sayfası
 const $ = (id) => document.getElementById(id);
-const BIRIM = { mama: "kg", kap: "adet", para: "TL" };
-const VARSAYILAN = { mama: 5, kap: 1, para: 100 };
+const BIRIM = { mama: "kg", kap: "adet", para: "TL", veteriner: "TL" };
+const VARSAYILAN = { mama: 5, kap: 1, para: 100, veteriner: 200 };
 const sayi = new Intl.NumberFormat("tr-TR");
 
 function seciliTur() {
@@ -22,6 +22,7 @@ async function ozetYukle() {
     $("o-mama").textContent = sayi.format(o.mama_kg);
     $("o-kap").textContent = sayi.format(o.kap_adet);
     $("o-para").textContent = sayi.format(o.para_tl);
+    $("o-vet").textContent = sayi.format(o.veteriner_tl);
     $("o-kisi").textContent = sayi.format(o.bagisci_sayisi);
   } catch { /* sayılar boş kalır */ }
 }
@@ -69,6 +70,11 @@ $("bagis-form").addEventListener("submit", async (olay) => {
     $("gonder").disabled = false;
   }
 });
+
+// /bagis?tur=veteriner gibi bağlantılarla tür önceden seçilir
+const istenenTur = new URLSearchParams(location.search).get("tur");
+const turKutusu = istenenTur && document.querySelector(`input[name="tur"][value="${CSS.escape(istenenTur)}"]`);
+if (turKutusu) { turKutusu.checked = true; turKutusu.dispatchEvent(new Event("change")); }
 
 ozetYukle();
 bolgeleriYukle();

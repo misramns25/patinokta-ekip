@@ -315,6 +315,10 @@ Jira proje anahtarı: **PK** · Sprint süresi: 2 hafta
 | PK-48 | Tombul maskot, altın Z madalyon, kedili adım simgeleri | Ortak (frontend) |
 | PK-49 | Bağış: bağış sözü sayfası, belediye panelinde bağış listesi, toplamlar | Ortak (backend + frontend + veritabanı) |
 | PK-50 | Hata düzeltmeleri: harita yüklenmezse sayfa çökmesin, anlaşılır hata mesajları, tek tip önbellek sürümü | Ortak (frontend) |
+| PK-51 | Maskot ailesi: beyaz yavru ve yatan tekir-beyaz kedi | Ortak (frontend) |
+| PK-52 | Veteriner ve yardımlaşma ağı: gönüllü veterinerler (şu an açık mı), yardım çağrısı, "ben götürüyorum", veteriner bağışı | Ortak (backend + frontend + veritabanı) |
+| PK-53 | Mama kabı kedilerin arasında, kediler yakınlaştırıldı | Ortak (frontend) |
+| PK-54 | Beklenen bağış tahmini: geçmiş teslim oranı (Bayes düzeltmeli) ve söz yaşına göre fire payı, %80 aralık | Ortak (backend + frontend) |
 
 PK-32 ve PK-33 iptal edildi: bölge istatistikleri PK-36 ile belediye paneline eklendi.
 

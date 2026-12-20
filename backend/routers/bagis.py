@@ -6,6 +6,7 @@ bırakır; belediye personeli bağışçıyla iletişime geçip teslim alınca i
 Ana sayfada yalnızca teslim alınan bağışların toplamı görünür; bağışçının
 iletişim bilgisini yalnızca belediye görür.
 """
+import math
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -16,7 +17,7 @@ from auth import belediye_gerekli
 from database import get_db
 from models import Bagis, Lokasyon, simdi_utc
 from routers.kap import cihaz_izi
-from schemas import BagisDurumIstek, BagisIstek, BagisKaydi, BagisOzeti, BagisYanit
+from schemas import BagisDurumIstek, BagisIstek, BagisKaydi, BagisOzeti, BagisTahmini, BagisYanit
 
 router = APIRouter(prefix="/api", tags=["bağış"])
 
@@ -48,7 +49,7 @@ def bagis_ozeti(db: Session = Depends(get_db)):
             Bagis.tur == tur, Bagis.durum == "teslim_alindi")) or 0
     bagisci = db.scalar(select(func.count(func.distinct(Bagis.iletisim))).where(Bagis.durum == "teslim_alindi")) or 0
     bekleyen = db.scalar(select(func.count(Bagis.id)).where(Bagis.durum == "bekliyor")) or 0
-    return BagisOzeti(mama_kg=toplam("mama"), kap_adet=toplam("kap"), para_tl=toplam("para"),
+    return BagisOzeti(mama_kg=toplam("mama"), kap_adet=toplam("kap"), para_tl=toplam("para"), veteriner_tl=toplam("veteriner"),
                       bagisci_sayisi=bagisci, bekleyen=bekleyen)
 
 
@@ -72,3 +73,53 @@ def bagis_durumu(bagis_id: int, istek: BagisDurumIstek, db: Session = Depends(ge
     bolge = db.get(Lokasyon, bagis.lokasyon_id).ad if bagis.lokasyon_id else None
     return BagisKaydi(id=bagis.id, ad=bagis.ad, iletisim=bagis.iletisim, tur=bagis.tur, miktar=bagis.miktar,
                       bolge=bolge, notu=bagis.notu, durum=bagis.durum, tarih=bagis.tarih)
+
+
+# ---------- PK-54: Beklenen bağış tahmini (fire payı) ----------
+# Her söz gerçekleşmez. Bir sözün teslim olasılığı iki şeye bağlı tahmin edilir:
+# 1) O türdeki geçmiş sözlerin teslim oranı. Az veri varken oran aşırı oynamasın diye
+#    Bayes (Beta) düzeltmesi: başlangıç varsayımı %60 teslim, 5 sözlük ağırlıkla.
+#    oran = (teslim + 3) / (teslim + iptal + 5)
+# 2) Sözün yaşı: uzun süre teslim edilmeyen sözün gerçekleşme olasılığı düşer.
+# Beklenen = Σ miktar × olasılık. Belirsizlik: her söz ya gelir ya gelmez (Bernoulli),
+# varyans = Σ miktar² × p × (1 − p); %80 aralık ≈ beklenen ± 1,28 × standart sapma.
+ON_TESLIM, ON_IPTAL = 3, 2
+BIRIMLER = {"mama": "kg", "kap": "adet", "para": "TL", "veteriner": "TL"}
+
+
+def yas_carpani(gun: float) -> float:
+    if gun <= 14:
+        return 1.0
+    if gun <= 30:
+        return 0.75
+    if gun <= 60:
+        return 0.5
+    return 0.25
+
+
+def bagis_tahmini_hesapla(db: Session) -> list[BagisTahmini]:
+    simdi = simdi_utc()
+    sonuc = []
+    for tur, birim in BIRIMLER.items():
+        teslim = db.scalar(select(func.count(Bagis.id)).where(Bagis.tur == tur, Bagis.durum == "teslim_alindi")) or 0
+        iptal = db.scalar(select(func.count(Bagis.id)).where(Bagis.tur == tur, Bagis.durum == "iptal")) or 0
+        oran = (teslim + ON_TESLIM) / (teslim + iptal + ON_TESLIM + ON_IPTAL)
+        bekleyenler = db.scalars(select(Bagis).where(Bagis.tur == tur, Bagis.durum == "bekliyor")).all()
+        beklenen = varyans = 0.0
+        for b in bekleyenler:
+            p = oran * yas_carpani((simdi - b.tarih).total_seconds() / 86400)
+            beklenen += b.miktar * p
+            varyans += b.miktar ** 2 * p * (1 - p)
+        sapma = 1.28 * math.sqrt(varyans)
+        sonuc.append(BagisTahmini(
+            tur=tur, birim=birim, bekleyen_soz=len(bekleyenler), soz_toplami=sum(b.miktar for b in bekleyenler),
+            gerceklesme_orani=round(oran, 3), gecmis_teslim=teslim, gecmis_iptal=iptal,
+            beklenen=round(beklenen), alt=max(0, round(beklenen - sapma)),
+            ust=min(sum(b.miktar for b in bekleyenler), round(beklenen + sapma))))
+    return sonuc
+
+
+@router.get("/panel/bagis-tahmini", response_model=list[BagisTahmini], summary="Beklenen bağış (fire payı düşülmüş tahmin)",
+            dependencies=[Depends(belediye_gerekli)], tags=["belediye paneli"])
+def bagis_tahmini(db: Session = Depends(get_db)):
+    return bagis_tahmini_hesapla(db)

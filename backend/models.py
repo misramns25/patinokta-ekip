@@ -85,10 +85,45 @@ class Bagis(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     ad: Mapped[str] = mapped_column(String(100))
     iletisim: Mapped[str] = mapped_column(String(150))            # e-posta veya telefon
-    tur: Mapped[str] = mapped_column(String(10))                  # mama | kap | para
+    tur: Mapped[str] = mapped_column(String(10))                  # mama | kap | para | veteriner
     miktar: Mapped[int] = mapped_column(Integer)                  # kg | adet | TL
     lokasyon_id: Mapped[int | None] = mapped_column(ForeignKey("lokasyon.id"), nullable=True)
     notu: Mapped[str | None] = mapped_column(String(300))
     durum: Mapped[str] = mapped_column(String(15), default="bekliyor")  # bekliyor | teslim_alindi | iptal
     tarih: Mapped[datetime] = mapped_column(DateTime, default=simdi_utc)
+    cihaz_izi: Mapped[str] = mapped_column(String(64))
+
+
+class Veteriner(Base):
+    """PK-52: Yardımlaşma ağındaki gönüllü veteriner (belediye panelden ekler)."""
+    __tablename__ = "veteriner"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ad: Mapped[str] = mapped_column(String(100))
+    klinik: Mapped[str | None] = mapped_column(String(120))
+    telefon: Mapped[str | None] = mapped_column(String(25))
+    lokasyon_id: Mapped[int | None] = mapped_column(ForeignKey("lokasyon.id"), nullable=True)
+    adres: Mapped[str | None] = mapped_column(String(200))
+    acilis: Mapped[str] = mapped_column(String(5), default="09:00")   # SS:DD, Türkiye saati
+    kapanis: Mapped[str] = mapped_column(String(5), default="18:00")  # gece yarısını geçebilir (ör. 20:00–02:00)
+    yirmi_dort_saat: Mapped[bool] = mapped_column(Boolean, default=False)
+    aktif: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class YardimCagrisi(Base):
+    """PK-52: Hasta/yaralı hayvan için yardım çağrısı; bir gönüllü üstlenip veterinere götürür."""
+    __tablename__ = "yardim_cagrisi"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    aciklama: Mapped[str] = mapped_column(String(300))
+    aciliyet: Mapped[str] = mapped_column(String(10), default="normal")   # acil | normal
+    lokasyon_id: Mapped[int | None] = mapped_column(ForeignKey("lokasyon.id"), nullable=True)
+    enlem: Mapped[float | None] = mapped_column(Numeric(9, 6, asdecimal=False))
+    boylam: Mapped[float | None] = mapped_column(Numeric(9, 6, asdecimal=False))
+    iletisim: Mapped[str | None] = mapped_column(String(150))
+    durum: Mapped[str] = mapped_column(String(15), default="acik")   # acik | ustlenildi | tamamlandi | iptal
+    ustlenen_id: Mapped[int | None] = mapped_column(ForeignKey("kullanici.id"), nullable=True)
+    veteriner_id: Mapped[int | None] = mapped_column(ForeignKey("veteriner.id"), nullable=True)
+    tarih: Mapped[datetime] = mapped_column(DateTime, default=simdi_utc)
+    guncelleme: Mapped[datetime] = mapped_column(DateTime, default=simdi_utc)
     cihaz_izi: Mapped[str] = mapped_column(String(64))

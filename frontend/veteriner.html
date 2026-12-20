@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PatiKap – Veteriner ve yardımlaşma ağı</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="/static/css/stil.css?v=52">
+  <link rel="stylesheet" href="/static/css/bagis.css?v=52">
+  <link rel="stylesheet" href="/static/css/veteriner.css?v=52">
+</head>
+<body>
+  <header class="ust">
+    <h1><a href="/" style="color:inherit;text-decoration:none">🐾 PatiKap</a> – Veteriner</h1>
+    <div>
+      <a href="/harita">Harita</a>
+      <a href="/gonullu">Gönüllü girişi</a>
+      <a href="/bagis">💛 Bağış</a>
+    </div>
+  </header>
+
+  <main class="bagis-ic">
+    <section class="bagis-ust vet-ust">
+      <h2>Hasta ya da yaralı bir dost mu gördün? 🩺</h2>
+      <p>Yardım çağrısı aç; yakındaki gönüllüler görür, biri "Ben götürüyorum" der ve hayvanı o an açık olan gönüllü veterinere ulaştırır.</p>
+      <p class="acil-not">Hayati tehlike varsa beklemeden aşağıdaki <b>şu an açık</b> veterinerlerden birine götür.</p>
+    </section>
+
+    <!-- 1) Yardım çağrısı -->
+    <section class="kart" id="cagri-kart">
+      <h2>Yardım çağrısı aç</h2>
+      <form id="cagri-form" novalidate>
+        <label for="aciklama">Ne gördün?</label>
+        <textarea id="aciklama" maxlength="300" rows="3" required
+          placeholder="Ör. Hasanağa Bahçesi girişinde arka bacağı yaralı gri bir kedi, yürüyemiyor"></textarea>
+        <div class="iki">
+          <div>
+            <label>Ne kadar acil?</label>
+            <div class="secim-satir" role="radiogroup" aria-label="Aciliyet">
+              <label class="hap"><input type="radio" name="aciliyet" value="acil"> 🚨 Acil</label>
+              <label class="hap"><input type="radio" name="aciliyet" value="normal" checked> Bugün içinde</label>
+            </div>
+          </div>
+          <div>
+            <label for="cagri-bolge">Nerede?</label>
+            <select id="cagri-bolge"><option value="">Bölge seç</option></select>
+            <button id="konum-al" class="btn kucuk ikincil" type="button">📍 Konumumu kullan</button>
+            <small id="konum-durum" class="bos-durum"></small>
+          </div>
+        </div>
+        <label for="cagri-iletisim">Telefonun <small class="bos-durum">(isteğe bağlı; yalnızca hayvanı götürecek gönüllü görür)</small></label>
+        <input id="cagri-iletisim" type="tel" maxlength="150" autocomplete="tel">
+        <button class="btn" type="submit" id="cagri-gonder">Yardım çağrısı aç</button>
+        <p id="cagri-mesaj" class="mesaj" role="status"></p>
+      </form>
+    </section>
+
+    <!-- 2) Açık çağrılar (gönüllüler) -->
+    <section class="kart">
+      <h2>Yardım bekleyen hayvanlar</h2>
+      <p id="cagri-giris" class="bos-durum">Çağrıları görmek ve üstlenmek için <a href="/gonullu">gönüllü girişi</a> yap.</p>
+      <ul id="cagri-liste" class="cagri-liste"></ul>
+      <p id="liste-mesaj" class="mesaj" role="status"></p>
+    </section>
+
+    <!-- 3) Veterinerler -->
+    <section class="kart">
+      <h2>Gönüllü veterinerler</h2>
+      <label class="hap tek"><input type="checkbox" id="yalniz-acik"> Yalnızca şu an açık olanlar</label>
+      <ul id="vet-liste" class="vet-liste"></ul>
+      <p id="vet-giris" class="bos-durum gizli">Telefon numaralarını görmek için <a href="/gonullu">gönüllü girişi</a> yap.</p>
+    </section>
+
+    <section class="kart vet-bagis">
+      <h2>Tedavi masraflarına destek ol</h2>
+      <p>Gönüllü veterinerlerin ilaç ve malzeme masrafları bağışlarla karşılanır.</p>
+      <a class="btn" href="/bagis?tur=veteriner">💛 Veteriner masrafına bağış yap</a>
+    </section>
+  </main>
+
+  <script src="/static/js/ortak.js?v=52"></script>
+  <script src="/static/js/veteriner.js?v=52"></script>
+</body>
+</html>

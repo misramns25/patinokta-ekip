@@ -230,7 +230,7 @@ class ArizaKaydi(BaseModel):
 class BagisIstek(BaseModel):
     ad: str = Field(min_length=2, max_length=100)
     iletisim: str = Field(min_length=5, max_length=150, description="E-posta veya telefon")
-    tur: Literal["mama", "kap", "para"] = Field(description="mama (kg), kap (adet) veya para (TL)")
+    tur: Literal["mama", "kap", "para", "veteriner"] = Field(description="mama (kg), kap (adet), para (TL) veya veteriner masrafı (TL)")
     miktar: int = Field(gt=0, le=100000)
     lokasyon_id: int | None = Field(default=None, description="Boş bırakılırsa en çok ihtiyaç olan bölge")
     notu: str | None = Field(default=None, max_length=300)
@@ -245,6 +245,7 @@ class BagisOzeti(BaseModel):
     mama_kg: int
     kap_adet: int
     para_tl: int
+    veteriner_tl: int = 0
     bagisci_sayisi: int
     bekleyen: int
 
@@ -263,3 +264,76 @@ class BagisKaydi(BaseModel):
 
 class BagisDurumIstek(BaseModel):
     durum: Literal["bekliyor", "teslim_alindi", "iptal"]
+
+
+# PK-52: Veteriner ve yardımlaşma ağı
+SAAT_DESENI = r"^([01]\d|2[0-3]):[0-5]\d$"
+
+
+class VeterinerIstek(BaseModel):
+    ad: str = Field(min_length=2, max_length=100)
+    klinik: str | None = Field(default=None, max_length=120)
+    telefon: str | None = Field(default=None, max_length=25, pattern=r"^[0-9 +()\-]{7,25}$")
+    lokasyon_id: int | None = None
+    adres: str | None = Field(default=None, max_length=200)
+    acilis: str = Field(default="09:00", pattern=SAAT_DESENI)
+    kapanis: str = Field(default="18:00", pattern=SAAT_DESENI)
+    yirmi_dort_saat: bool = False
+    aktif: bool = True
+
+
+class VeterinerKaydi(BaseModel):
+    id: int
+    ad: str
+    klinik: str | None
+    telefon: str | None = Field(description="Yalnızca giriş yapmış kullanıcılara gösterilir")
+    bolge: str | None
+    lokasyon_id: int | None
+    adres: str | None
+    acilis: str
+    kapanis: str
+    yirmi_dort_saat: bool
+    aktif: bool
+    su_an_acik: bool
+
+
+class YardimIstek(BaseModel):
+    aciklama: str = Field(min_length=5, max_length=300)
+    aciliyet: Literal["acil", "normal"] = "normal"
+    lokasyon_id: int | None = None
+    enlem: float | None = Field(default=None, ge=-90, le=90)
+    boylam: float | None = Field(default=None, ge=-180, le=180)
+    iletisim: str | None = Field(default=None, max_length=150)
+
+
+class UstlenIstek(BaseModel):
+    veteriner_id: int | None = None
+
+
+class YardimKaydi(BaseModel):
+    id: int
+    aciklama: str
+    aciliyet: str
+    bolge: str | None
+    enlem: float | None
+    boylam: float | None
+    iletisim: str | None = Field(description="Yalnızca üstlenen gönüllü ve belediye görür")
+    durum: str
+    ustlenen: str | None
+    benim: bool = False
+    veteriner: str | None
+    tarih: datetime
+
+
+# PK-54: Söz verilen bağışlar için fire payı düşülmüş tahmin
+class BagisTahmini(BaseModel):
+    tur: str
+    birim: str
+    bekleyen_soz: int = Field(description="Henüz teslim alınmamış söz sayısı")
+    soz_toplami: int = Field(description="Bekleyen sözlerin toplam miktarı")
+    gerceklesme_orani: float = Field(description="Geçmişe göre teslim olasılığı (0–1), az veride başlangıç varsayımına yakın")
+    gecmis_teslim: int
+    gecmis_iptal: int
+    beklenen: int = Field(description="Fire payı düşülmüş tahmini miktar")
+    alt: int = Field(description="%80 aralığın alt sınırı")
+    ust: int = Field(description="%80 aralığın üst sınırı")

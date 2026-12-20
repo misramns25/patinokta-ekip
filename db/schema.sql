@@ -68,11 +68,43 @@ CREATE TABLE bagis (
     id           SERIAL PRIMARY KEY,
     ad           VARCHAR(100) NOT NULL,
     iletisim     VARCHAR(150) NOT NULL,
-    tur          VARCHAR(10)  NOT NULL CHECK (tur IN ('mama', 'kap', 'para')),
+    tur          VARCHAR(10)  NOT NULL CHECK (tur IN ('mama', 'kap', 'para', 'veteriner')),
     miktar       INT          NOT NULL CHECK (miktar > 0),
     lokasyon_id  INT REFERENCES lokasyon(id),
     notu         VARCHAR(300),
     durum        VARCHAR(15)  NOT NULL DEFAULT 'bekliyor' CHECK (durum IN ('bekliyor', 'teslim_alindi', 'iptal')),
     tarih        TIMESTAMP    NOT NULL DEFAULT (NOW() AT TIME ZONE 'utc'),
     cihaz_izi    VARCHAR(64)  NOT NULL
+);
+
+-- PK-52: Gönüllü veteriner ağı (belediye panelden ekler; telefon yalnızca giriş yapanlara görünür)
+CREATE TABLE veteriner (
+    id               SERIAL PRIMARY KEY,
+    ad               VARCHAR(100) NOT NULL,
+    klinik           VARCHAR(120),
+    telefon          VARCHAR(25),
+    lokasyon_id      INT REFERENCES lokasyon(id),
+    adres            VARCHAR(200),
+    acilis           VARCHAR(5)  NOT NULL DEFAULT '09:00',   -- SS:DD, Türkiye saati
+    kapanis          VARCHAR(5)  NOT NULL DEFAULT '18:00',   -- gece yarısını geçebilir
+    yirmi_dort_saat  BOOLEAN     NOT NULL DEFAULT FALSE,
+    aktif            BOOLEAN     NOT NULL DEFAULT TRUE
+);
+
+-- PK-52: Hasta/yaralı hayvan için yardım çağrısı
+CREATE TABLE yardim_cagrisi (
+    id            SERIAL PRIMARY KEY,
+    aciklama      VARCHAR(300) NOT NULL,
+    aciliyet      VARCHAR(10)  NOT NULL DEFAULT 'normal' CHECK (aciliyet IN ('acil', 'normal')),
+    lokasyon_id   INT REFERENCES lokasyon(id),
+    enlem         NUMERIC(9, 6),
+    boylam        NUMERIC(9, 6),
+    iletisim      VARCHAR(150),
+    durum         VARCHAR(15)  NOT NULL DEFAULT 'acik' CHECK (durum IN ('acik', 'ustlenildi', 'tamamlandi', 'iptal')),
+    ustlenen_id   INT REFERENCES kullanici(id),
+    veteriner_id  INT REFERENCES veteriner(id),
+    tarih         TIMESTAMP    NOT NULL DEFAULT (NOW() AT TIME ZONE 'utc'),
+    guncelleme    TIMESTAMP    NOT NULL DEFAULT (NOW() AT TIME ZONE 'utc'),
+    cihaz_izi     VARCHAR(64)  NOT NULL,
+    CHECK (lokasyon_id IS NOT NULL OR (enlem IS NOT NULL AND boylam IS NOT NULL))
 );

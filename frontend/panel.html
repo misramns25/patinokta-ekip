@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="/static/css/stil.css?v=49">
+  <link rel="stylesheet" href="/static/css/stil.css?v=52">
 </head>
 <body>
   <header class="ust">
@@ -130,8 +130,52 @@
     </section>
 
     <section class="kart">
+      <h2>Yardım çağrıları <small class="bos-durum">(hasta/yaralı hayvan, son 30 gün)</small></h2>
+      <div class="tablo-kap">
+        <table>
+          <thead><tr><th>Ne zaman</th><th>Açıklama</th><th>Yer</th><th>Çağrıyı açan</th><th>Durum</th><th></th></tr></thead>
+          <tbody id="yardim-liste"></tbody>
+        </table>
+      </div>
+      <p id="yardim-mesaj" class="mesaj" role="status"></p>
+    </section>
+
+    <section class="kart">
+      <h2>Gönüllü veterinerler</h2>
+      <p class="bos-durum">Telefon numarası yalnızca giriş yapmış gönüllülere gösterilir. Numarayı eklemeden önce veterinerin iznini alın. Çalışma saati gece yarısını geçebilir (ör. 20:00–02:00).</p>
+      <div class="vet-form">
+        <input id="vet-ad" maxlength="100" placeholder="Ad Soyad" aria-label="Veterinerin adı">
+        <input id="vet-klinik" maxlength="120" placeholder="Klinik (isteğe bağlı)" aria-label="Klinik">
+        <input id="vet-telefon" type="tel" maxlength="25" placeholder="Telefon" aria-label="Telefon">
+        <select id="vet-bolge" aria-label="Bölge"></select>
+        <input id="vet-adres" maxlength="200" placeholder="Adres (isteğe bağlı)" aria-label="Adres">
+        <label class="satir-etiket">Açılış <input id="vet-acilis" type="time" value="09:00"></label>
+        <label class="satir-etiket">Kapanış <input id="vet-kapanis" type="time" value="18:00"></label>
+        <label class="satir-etiket"><input id="vet-724" type="checkbox"> 7/24 açık</label>
+        <label class="satir-etiket"><input id="vet-aktif" type="checkbox" checked> Listede göster</label>
+      </div>
+      <div class="dugme-satir">
+        <button id="vet-kaydet" class="btn" type="button">Veteriner ekle</button>
+        <button id="vet-vazgec" class="btn ikincil gizli" type="button">Vazgeç</button>
+      </div>
+      <p id="vet-mesaj" class="mesaj" role="status"></p>
+      <div class="tablo-kap">
+        <table>
+          <thead><tr><th>Veteriner</th><th>Telefon</th><th>Bölge</th><th>Saat</th><th>Şu an</th><th></th></tr></thead>
+          <tbody id="vet-liste"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="kart">
       <h2>Bağışlar <small class="bos-durum">(bekleyenler üstte)</small></h2>
       <p class="bos-durum">Bağışçıyla iletişime geçip teslim aldığınızda "Teslim alındı" deyin; ana sayfadaki bağış toplamına o zaman eklenir.</p>
+      <h3 class="alt-baslik">Tahmini beklenen bağış <small class="bos-durum">(fire payı düşülmüş)</small></h3>
+      <div id="bagis-tahmin" class="tahmin-kartlar"></div>
+      <details class="tahmin-aciklama">
+        <summary>Bu tahmin nasıl hesaplanıyor?</summary>
+        <p>Her söz gerçekleşmez. Bir sözün gelme olasılığı, o türdeki geçmiş sözlerin teslim oranından hesaplanır. Veri azken oran aşırı oynamasın diye başlangıçta %60 varsayılır ve teslim/iptal oldukça gerçek orana yaklaşır (Bayes düzeltmesi). 14 günden eski sözler daha az ağırlık alır (15–30 gün ×0,75, 31–60 gün ×0,5, daha eski ×0,25). Beklenen miktar = her sözün miktarı × gelme olasılığı. Aralık, sözlerin gelip gelmemesinden doğan belirsizliğe göre %80 olasılıkla gerçekleşecek miktarı gösterir.</p>
+      </details>
       <div class="tablo-kap">
         <table>
           <thead><tr><th>Tarih</th><th>Bağışçı</th><th>İletişim</th><th>Bağış</th><th>Bölge</th><th>Not</th><th>Durum</th><th></th></tr></thead>
@@ -156,8 +200,8 @@
   </dialog>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="/static/js/ortak.js?v=49"></script>
-  <script src="/static/js/doldurma.js?v=49"></script>
-  <script src="/static/js/panel.js?v=49"></script>
+  <script src="/static/js/ortak.js?v=52"></script>
+  <script src="/static/js/doldurma.js?v=52"></script>
+  <script src="/static/js/panel.js?v=52"></script>
 </body>
 </html>

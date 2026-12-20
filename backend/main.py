@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from baslangic import hazirla
-from routers import foto, giris, kap, panel, bagis
+from routers import foto, giris, kap, panel, bagis, veteriner
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -70,6 +70,7 @@ ETIKETLER = [
     {"name": "belediye paneli", "description": "Yalnızca belediye hesabıyla. Rapor, bölge istatistikleri, arızalar, kap ekleme/kaldırma."},
     {"name": "fotoğraf", "description": "Kırık/kirli bildirimine fotoğraf ekleme ve belediyenin görüntülemesi."},
     {"name": "bağış", "description": "Bağış sözü bırakma ve toplamlar. Site para tahsil etmez; belediye teslim alınca işaretler."},
+    {"name": "veteriner ve yardım", "description": "Gönüllü veteriner ağı ve hasta/yaralı hayvan için yardım çağrıları. Telefonlar yalnızca giriş yapmış kullanıcılara görünür."},
     {"name": "sistem", "description": "Sunucunun ayakta olup olmadığını kontrol eder."},
 ]
 
@@ -88,6 +89,7 @@ app.include_router(giris.router)
 app.include_router(panel.router)
 app.include_router(foto.router)
 app.include_router(bagis.router)
+app.include_router(veteriner.router)
 app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
 
 
@@ -117,6 +119,12 @@ def sifre_yenile_sayfasi():
 def bagis_sayfasi():
     """PK-49: Bağış sayfası."""
     return FileResponse(FRONTEND / "bagis.html")
+
+
+@app.get("/veteriner", include_in_schema=False)
+def veteriner_sayfasi():
+    """PK-52: Veteriner ve yardımlaşma ağı sayfası."""
+    return FileResponse(FRONTEND / "veteriner.html")
 
 
 @app.get("/gonullu", include_in_schema=False)

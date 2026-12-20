@@ -1,0 +1,31 @@
+/* PK-52: Veteriner ve yardımlaşma ağı */
+.vet-ust { background: linear-gradient(135deg, #5B3A22, #8A5A35); }
+.acil-not { background: rgba(255, 251, 245, .15); border-radius: 10px; padding: 8px 12px; margin: 0 !important; }
+
+.secim-satir { display: flex; gap: 8px; flex-wrap: wrap; }
+.hap {
+  display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 8px 12px; cursor: pointer;
+  border: 2px solid var(--cizgi); border-radius: 999px; background: #fff; font-weight: 600;
+}
+.hap:has(input:checked) { border-color: var(--vurgu-acik); background: #E3F4F2; }
+.hap input { accent-color: var(--vurgu); width: auto; margin: 0; }
+.hap.tek { margin-bottom: 10px; }
+#konum-al { margin-top: 6px; }
+#cagri-form .btn[type=submit] { margin-top: 14px; width: 100%; }
+
+.cagri-liste, .vet-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cagri-liste li, .vet-liste li {
+  border: 1px solid var(--cizgi); border-radius: 14px; padding: 12px; background: #fff;
+  display: grid; gap: 6px;
+}
+.cagri-liste li.acil { border-left: 6px solid var(--kritik); }
+.cagri-liste li.benim { border-color: var(--vurgu-acik); background: #F1FAF9; }
+.satir-ust { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.etiket { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #F2EBE2; color: var(--soluk); }
+.etiket.acik { background: #DDF2EF; color: var(--vurgu); }
+.etiket.kapali { background: #F2EBE2; color: var(--soluk); }
+.etiket.acil { background: #FBE3DF; color: var(--kritik); }
+.dugmeler { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.dugmeler select { width: auto; flex: 1; min-width: 160px; }
+.vet-liste li.kapali-vet { opacity: .7; }
+.vet-bagis p { margin: 0 0 12px; }

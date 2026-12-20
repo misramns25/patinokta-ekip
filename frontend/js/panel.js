@@ -76,6 +76,8 @@ async function panelAc() {
   listeYukle();
   personelYukle();
   bagislariYukle();
+  veterinerleriYukle();
+  yardimlariYukle();
 }
 
 /* ---------- RAPOR ---------- */
@@ -332,10 +334,28 @@ $("temizle").addEventListener("click", veriTemizle);
 if (token) panelAc();
 
 /* ---------- PK-49: BAĞIŞLAR ---------- */
-const BAGIS_BIRIM = { mama: "kg mama", kap: "adet kap", para: "TL" };
+const BAGIS_BIRIM = { mama: "kg mama", kap: "adet kap", para: "TL destek", veteriner: "TL veteriner" };
 const BAGIS_DURUM = { bekliyor: "Bekliyor", teslim_alindi: "Teslim alındı", iptal: "İptal" };
 
+const TAHMIN_ADI = { mama: "🥣 Mama", kap: "🐾 Kap", para: "💛 Destek", veteriner: "🩺 Veteriner" };
+const sayiTR = new Intl.NumberFormat("tr-TR");
+
+async function bagisTahminiYukle() {
+  try {
+    const liste = await yetkiliApi("/api/panel/bagis-tahmini");
+    $("bagis-tahmin").innerHTML = liste.map((t) => `
+      <div class="tahmin-kart">
+        <b>${TAHMIN_ADI[t.tur] || esc(t.tur)}</b>
+        <strong>≈ ${sayiTR.format(t.beklenen)} ${esc(t.birim)}</strong>
+        <small>${t.bekleyen_soz ? `${sayiTR.format(t.alt)}–${sayiTR.format(t.ust)} ${esc(t.birim)} arası (%80)` : "Bekleyen söz yok"}</small>
+        <small>Söz verilen: ${sayiTR.format(t.soz_toplami)} ${esc(t.birim)} (${t.bekleyen_soz} söz)</small>
+        <small>Gelme olasılığı: %${Math.round(t.gerceklesme_orani * 100)} · geçmiş ${t.gecmis_teslim} teslim / ${t.gecmis_iptal} iptal</small>
+      </div>`).join("");
+  } catch { /* tahmin gelmezse boş kalır */ }
+}
+
 async function bagislariYukle() {
+  bagisTahminiYukle();
   try {
     const liste = await yetkiliApi("/api/panel/bagislar");
     $("bagis-liste").innerHTML = liste.length ? liste.map((b) => `
@@ -372,5 +392,122 @@ $("bagis-liste").addEventListener("click", async (olay) => {
     $("bagis-mesaj").textContent = e.message;
     $("bagis-mesaj").className = "mesaj hata";
     buton.disabled = false;
+  }
+});
+
+/* ---------- PK-52: VETERİNERLER ---------- */
+let vetDuzenlenen = null;
+let panelVetler = [];
+
+async function veterinerleriYukle() {
+  if (!$("vet-bolge").options.length) {
+    $("vet-bolge").innerHTML = '<option value="">Bölge yok</option>' +
+      bolgeler.map((b) => `<option value="${b.id}">${esc(b.ad)}</option>`).join("");
+  }
+  try {
+    panelVetler = await yetkiliApi("/api/panel/veterinerler");
+    $("vet-liste").innerHTML = panelVetler.length ? panelVetler.map((v) => `
+      <tr class="${v.aktif ? "" : "soluk-satir"}">
+        <td><b>${esc(v.ad)}</b><br><small>${esc(v.klinik || "")}</small></td>
+        <td>${esc(v.telefon || "–")}</td>
+        <td>${esc(v.bolge || "–")}</td>
+        <td>${v.yirmi_dort_saat ? "7/24" : `${v.acilis}–${v.kapanis}`}</td>
+        <td>${!v.aktif ? "Listede değil" : v.su_an_acik ? "🟢 Açık" : "Kapalı"}</td>
+        <td><button class="btn kucuk ikincil" type="button" data-vet-duzenle="${v.id}">Düzenle</button></td>
+      </tr>`).join("") : '<tr><td colspan="6" class="bos-durum">Henüz veteriner yok. Yukarıdan ekleyin.</td></tr>';
+  } catch (e) {
+    $("vet-mesaj").textContent = e.message;
+    $("vet-mesaj").className = "mesaj hata";
+  }
+}
+
+function vetFormu(v = null) {
+  vetDuzenlenen = v ? v.id : null;
+  $("vet-ad").value = v?.ad || "";
+  $("vet-klinik").value = v?.klinik || "";
+  $("vet-telefon").value = v?.telefon || "";
+  $("vet-bolge").value = v?.lokasyon_id ?? "";
+  $("vet-adres").value = v?.adres || "";
+  $("vet-acilis").value = v?.acilis || "09:00";
+  $("vet-kapanis").value = v?.kapanis || "18:00";
+  $("vet-724").checked = !!v?.yirmi_dort_saat;
+  $("vet-aktif").checked = v ? v.aktif : true;
+  $("vet-kaydet").textContent = v ? "Değişiklikleri kaydet" : "Veteriner ekle";
+  $("vet-vazgec").classList.toggle("gizli", !v);
+}
+
+$("vet-liste").addEventListener("click", (olay) => {
+  const b = olay.target.closest("button[data-vet-duzenle]");
+  if (!b) return;
+  vetFormu(panelVetler.find((v) => v.id === Number(b.dataset.vetDuzenle)));
+  $("vet-ad").scrollIntoView({ behavior: "smooth", block: "center" });
+});
+$("vet-vazgec").addEventListener("click", () => vetFormu());
+
+$("vet-kaydet").addEventListener("click", async () => {
+  const govde = {
+    ad: $("vet-ad").value.trim(),
+    klinik: $("vet-klinik").value.trim() || null,
+    telefon: $("vet-telefon").value.trim() || null,
+    lokasyon_id: $("vet-bolge").value ? Number($("vet-bolge").value) : null,
+    adres: $("vet-adres").value.trim() || null,
+    acilis: $("vet-acilis").value || "09:00",
+    kapanis: $("vet-kapanis").value || "18:00",
+    yirmi_dort_saat: $("vet-724").checked,
+    aktif: $("vet-aktif").checked,
+  };
+  if (govde.ad.length < 2) {
+    $("vet-mesaj").textContent = "Veterinerin adını yazın.";
+    $("vet-mesaj").className = "mesaj hata";
+    return;
+  }
+  try {
+    await yetkiliApi(vetDuzenlenen ? `/api/panel/veterinerler/${vetDuzenlenen}` : "/api/panel/veterinerler", {
+      method: vetDuzenlenen ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(govde),
+    });
+    $("vet-mesaj").textContent = vetDuzenlenen ? "Kaydedildi." : `${govde.ad} eklendi.`;
+    $("vet-mesaj").className = "mesaj tamam";
+    vetFormu();
+    veterinerleriYukle();
+  } catch (e) {
+    $("vet-mesaj").textContent = e.message;
+    $("vet-mesaj").className = "mesaj hata";
+  }
+});
+
+/* ---------- PK-52: YARDIM ÇAĞRILARI ---------- */
+const CAGRI_DURUM = { acik: "🔴 Bekliyor", ustlenildi: "🟡 Götürülüyor", tamamlandi: "✅ Veterinerde", iptal: "İptal" };
+
+async function yardimlariYukle() {
+  try {
+    const liste = await yetkiliApi("/api/panel/yardim");
+    $("yardim-liste").innerHTML = liste.length ? liste.map((c) => `
+      <tr class="${c.aciliyet === "acil" && c.durum === "acik" ? "oncelikli" : ""}">
+        <td>${esc(zamanMetni(c.tarih))}</td>
+        <td>${c.aciliyet === "acil" ? "🚨 " : ""}${esc(c.aciklama)}</td>
+        <td>${c.enlem != null ? `<a href="https://www.google.com/maps?q=${c.enlem},${c.boylam}" target="_blank" rel="noopener">Konum</a>` : ""} ${esc(c.bolge || "")}</td>
+        <td>${esc(c.iletisim || "–")}</td>
+        <td>${CAGRI_DURUM[c.durum] || esc(c.durum)}${c.ustlenen ? `<br><small>${esc(c.ustlenen)}${c.veteriner ? " → " + esc(c.veteriner) : ""}</small>` : ""}</td>
+        <td>${["acik", "ustlenildi"].includes(c.durum) ? `<button class="btn kucuk ikincil" type="button" data-cagri-iptal="${c.id}">Kapat</button>` : ""}</td>
+      </tr>`).join("") : '<tr><td colspan="6" class="bos-durum">Son 30 günde yardım çağrısı yok.</td></tr>';
+  } catch (e) {
+    $("yardim-mesaj").textContent = e.message;
+    $("yardim-mesaj").className = "mesaj hata";
+  }
+}
+
+$("yardim-liste").addEventListener("click", async (olay) => {
+  const b = olay.target.closest("button[data-cagri-iptal]");
+  if (!b) return;
+  b.disabled = true;
+  try {
+    await yetkiliApi(`/api/panel/yardim/${b.dataset.cagriIptal}/iptal`, { method: "POST" });
+    yardimlariYukle();
+  } catch (e) {
+    $("yardim-mesaj").textContent = e.message;
+    $("yardim-mesaj").className = "mesaj hata";
+    b.disabled = false;
   }
 });

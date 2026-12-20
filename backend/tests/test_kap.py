@@ -637,3 +637,90 @@ def test_bagis_gecersiz_ve_sinir():
     for _ in range(3):
         assert istemci("9.9.9.9").post("/api/bagis", json=BAGIS).status_code == 201
     assert istemci("9.9.9.9").post("/api/bagis", json=BAGIS).status_code == 429
+
+
+# ---------- PK-52: Veteriner ve yardımlaşma ağı ----------
+from datetime import datetime  # noqa: E402
+
+from models import Veteriner  # noqa: E402
+from routers.veteriner import TURKIYE, su_an_acik  # noqa: E402
+
+VET = {"ad": "Simay Yılmaz", "klinik": "Örnek Klinik", "telefon": "0 555 000 00 00", "lokasyon_id": 1,
+       "acilis": "20:00", "kapanis": "02:00"}
+
+
+def test_acik_mi_gece_yarisini_gecen_saat():
+    v = Veteriner(ad="x", acilis="20:00", kapanis="02:00", yirmi_dort_saat=False, aktif=True)
+    assert su_an_acik(v, datetime(2026, 1, 1, 23, 0, tzinfo=TURKIYE))
+    assert su_an_acik(v, datetime(2026, 1, 1, 1, 30, tzinfo=TURKIYE))
+    assert not su_an_acik(v, datetime(2026, 1, 1, 12, 0, tzinfo=TURKIYE))
+    v2 = Veteriner(ad="y", acilis="09:00", kapanis="18:00", yirmi_dort_saat=False, aktif=True)
+    assert su_an_acik(v2, datetime(2026, 1, 1, 9, 0, tzinfo=TURKIYE))
+    assert not su_an_acik(v2, datetime(2026, 1, 1, 18, 0, tzinfo=TURKIYE))
+    v3 = Veteriner(ad="z", acilis="09:00", kapanis="18:00", yirmi_dort_saat=True, aktif=True)
+    assert su_an_acik(v3, datetime(2026, 1, 1, 4, 0, tzinfo=TURKIYE))
+
+
+def test_veteriner_ekleme_belediyeye_ozel_telefon_girise_ozel():
+    assert istemci().post("/api/panel/veterinerler", json=VET, headers=gonullu_basligi()).status_code == 403
+    r = istemci().post("/api/panel/veterinerler", json=VET, headers=belediye_basligi())
+    assert r.status_code == 201 and r.json()["telefon"] == VET["telefon"]
+    acik = istemci().get("/api/veterinerler").json()
+    assert acik[0]["ad"] == "Simay Yılmaz" and acik[0]["telefon"] is None
+    assert istemci().get("/api/veterinerler", headers=belediye_basligi()).json()[0]["telefon"] == VET["telefon"]
+    assert istemci().post("/api/panel/veterinerler", json={**VET, "acilis": "25:00"},
+                          headers=belediye_basligi()).status_code == 422
+
+
+def test_yardim_cagrisi_ustlenme_ve_tamamlama():
+    vet_id = istemci().post("/api/panel/veterinerler", json={**VET, "yirmi_dort_saat": True},
+                            headers=belediye_basligi()).json()["id"]
+    r = istemci().post("/api/yardim", json={"aciklama": "Arka bacağı yaralı kedi", "aciliyet": "acil",
+                                            "enlem": 38.38, "boylam": 27.18, "iletisim": "0 555 111 11 11"})
+    assert r.status_code == 201 and r.json()["iletisim"] is None
+    cid = r.json()["id"]
+    assert istemci().get("/api/yardim").status_code == 401
+    gonullu = gonullu_basligi()
+    liste = istemci().get("/api/yardim", headers=gonullu).json()
+    assert liste[0]["durum"] == "acik" and liste[0]["iletisim"] is None
+    r = istemci().post(f"/api/yardim/{cid}/ustlen", json={"veteriner_id": vet_id}, headers=gonullu)
+    assert r.status_code == 200 and r.json()["benim"] and r.json()["iletisim"] == "0 555 111 11 11"
+    # ikinci kişi üstlenemez, başkası kapatamaz
+    assert istemci().post(f"/api/yardim/{cid}/ustlen", json={}, headers=belediye_basligi()).status_code == 409
+    assert istemci().post(f"/api/yardim/{cid}/tamamla", headers=gonullu).json()["durum"] == "tamamlandi"
+    assert istemci().get("/api/yardim", headers=gonullu).json() == []
+
+
+def test_yardim_konum_veya_bolge_gerekir():
+    assert istemci().post("/api/yardim", json={"aciklama": "Hasta kedi var"}).status_code == 400
+    assert istemci().post("/api/yardim", json={"aciklama": "Hasta kedi var", "lokasyon_id": 1}).status_code == 201
+
+
+def test_bagis_veteriner_turu():
+    r = istemci().post("/api/bagis", json={**BAGIS, "tur": "veteriner", "miktar": 250})
+    assert r.status_code == 201
+    istemci().patch(f"/api/panel/bagislar/{r.json()['bagis_id']}", json={"durum": "teslim_alindi"}, headers=belediye_basligi())
+    assert istemci().get("/api/bagis/ozet").json()["veteriner_tl"] == 250
+
+
+# ---------- PK-54: Beklenen bağış (fire payı) ----------
+def test_bagis_tahmini_fire_payi():
+    b = belediye_basligi()
+    # geçmiş: 1 teslim, 1 iptal → oran = (1+3)/(2+5) = 4/7
+    for durum in ("teslim_alindi", "iptal"):
+        bid = istemci("2.2.2.2").post("/api/bagis", json={**BAGIS, "miktar": 10}).json()["bagis_id"]
+        istemci().patch(f"/api/panel/bagislar/{bid}", json={"durum": durum}, headers=b)
+    istemci("3.3.3.3").post("/api/bagis", json={**BAGIS, "miktar": 70})
+    mama = next(t for t in istemci().get("/api/panel/bagis-tahmini", headers=b).json() if t["tur"] == "mama")
+    assert mama["soz_toplami"] == 70 and mama["bekleyen_soz"] == 1
+    assert abs(mama["gerceklesme_orani"] - 4 / 7) < 0.001
+    assert mama["beklenen"] == 40                       # 70 × 4/7
+    assert 0 <= mama["alt"] <= 40 <= mama["ust"] <= 70
+    # eski söz daha az ağırlık alır
+    with SessionLocal() as db:
+        from models import Bagis
+        db.execute(update(Bagis).where(Bagis.durum == "bekliyor").values(tarih=simdi_utc() - timedelta(days=45)))
+        db.commit()
+    mama = next(t for t in istemci().get("/api/panel/bagis-tahmini", headers=b).json() if t["tur"] == "mama")
+    assert mama["beklenen"] == 20                       # 70 × 4/7 × 0,5
+    assert istemci().get("/api/panel/bagis-tahmini").status_code == 401
