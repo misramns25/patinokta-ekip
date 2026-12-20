@@ -43,8 +43,8 @@ a.btn { display: inline-block; text-decoration: none; }
 .adimlar li { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 18px; padding: 18px; border-top: 5px solid var(--kahve); }
 .adim-no {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 32px; height: 32px; border-radius: 50%;
-  background: var(--kahve); color: var(--zemin); font-weight: 700; font-family: "Fredoka", sans-serif;
+  width: 46px; height: 46px; border-radius: 50%;
+  background: #E3F4F2; border: 2px solid #4FC6BD; font-size: 24px; line-height: 1;
 }
 .adimlar h3 { margin: 10px 0 6px; font-size: 17px; }
 .adimlar p { margin: 0; color: var(--soluk); }
