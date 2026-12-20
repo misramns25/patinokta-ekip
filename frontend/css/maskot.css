@@ -18,7 +18,7 @@
 @keyframes m-biyik { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.5px); } }
 
 /* PK-51: Beyaz yavru ve yatan kedi */
-.maskot .y-kedi, .maskot .l-kedi, .maskot .m-kedi, .maskot .m-kap { transform-box: view-box; transform-origin: 0 0; }
+.maskot .y-kedi, .maskot .l-kedi, .maskot .m-kedi, .maskot .m-kap, .maskot .k-kopek { transform-box: view-box; transform-origin: 0 0; }
 .y-kuyruk { transform-origin: 0% 100%; animation: y-kuyruk 2.4s ease-in-out infinite; }
 .y-govde { transform-origin: 50% 100%; animation: m-nefes 3s ease-in-out infinite; }
 .y-bas { transform-origin: 50% 95%; animation: y-bas 6s ease-in-out infinite; }
@@ -37,6 +37,17 @@
 @keyframes l-nefes { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.035); } }
 @keyframes l-bas { 0%, 60%, 100% { transform: translateY(0) rotate(0deg); } 70%, 88% { transform: translateY(1px) rotate(-4deg); } }
 @keyframes l-kirp { 0%, 80%, 100% { transform: scaleY(1); } 85%, 92% { transform: scaleY(.15); } }
+
+/* PK-55: Alman kurdu */
+.k-kuyruk { transform-origin: 0% 0%; animation: k-kuyruk 1.4s ease-in-out infinite; }
+.k-govde { transform-origin: 50% 100%; animation: k-nefes 3.6s ease-in-out infinite; }
+.k-bas { transform-origin: 80% 100%; animation: k-bas 8s ease-in-out infinite; }
+.k-goz { transform-origin: 50% 50%; animation: m-kirp 5.6s infinite; }
+.k-kulak-sol { transform-origin: 30% 100%; animation: k-kulak 6.5s ease-in-out infinite; }
+@keyframes k-kuyruk { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(8deg); } }
+@keyframes k-nefes { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.02); } }
+@keyframes k-bas { 0%, 55%, 100% { transform: rotate(0deg); } 65%, 85% { transform: rotate(-5deg); } }
+@keyframes k-kulak { 0%, 82%, 90%, 100% { transform: rotate(0deg); } 86% { transform: rotate(-10deg); } }
 
 @media (prefers-reduced-motion: reduce) {
   .maskot * { animation: none !important; }
