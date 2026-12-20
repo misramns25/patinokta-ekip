@@ -42,11 +42,13 @@
 .k-kuyruk { transform-origin: 0% 60%; animation: k-kuyruk 1.4s ease-in-out infinite; }
 .k-govde { transform-origin: 50% 100%; animation: k-nefes 3.6s ease-in-out infinite; }
 .k-bas { transform-origin: 50% 100%; animation: k-bas 8s ease-in-out infinite; }
+.k-dil { transform-origin: 50% 0%; animation: k-dil 1s ease-in-out infinite; }
 .k-goz { transform-origin: 50% 50%; animation: m-kirp 5.6s infinite; }
 .k-kulak-sol { transform-origin: 70% 100%; animation: k-kulak 6.5s ease-in-out infinite; }
 @keyframes k-kuyruk { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(8deg); } }
 @keyframes k-nefes { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.02); } }
 @keyframes k-bas { 0%, 55%, 100% { transform: rotate(0deg); } 65%, 85% { transform: rotate(6deg); } }
+@keyframes k-dil { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.18); } }
 @keyframes k-kulak { 0%, 82%, 90%, 100% { transform: rotate(0deg); } 86% { transform: rotate(-10deg); } }
 
 @media (prefers-reduced-motion: reduce) {
