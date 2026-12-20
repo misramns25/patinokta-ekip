@@ -75,28 +75,50 @@ Yazılım tarafı bitti ve canlıda çalışıyor. Kalan işler: ekip arkadaşla
 - [ ] **Render veritabanı 30 gün sonra sona eriyor** (yaklaşık 19 Ocak 2027). Sunum tarihinden önce Render'dan yeniden oluştur.
 - [ ] Atlassian şifresini değiştir (sohbete yazılmıştı)
 
-## Ekip arkadaşlarının yapacakları
+## Görevler kişi kişi
 
-Her görevin adım adım açıklaması Jira'da yazılı. PK-25…PK-28'i Mısra tamamladı ve Jira'da kendisine atadı; ekip arkadaşları bu kısımları inceleyip isterse geliştirir (kendi dallarında, kendi commit'leriyle). Herkes kendi dalında çalışıp commit mesajına görev numarasını yazacak, pull request açacak; Mısra inceleyip birleştirecek.
+31 görevden 29'u tamamlandı. Tamamlanan görevleri Mısra (Claude yardımıyla) yaptı ve Jira'da kendisine atadı; etiketler görevin kimin alanında olduğunu gösterir. Ekip arkadaşları kendi alanlarını inceleyip isterse geliştirir; değişiklikleri kendi commit'leriyle gelir. Her kişinin dosyaları ve görevleri `ekip/` klasöründe ayrıca açıklandı.
 
 ### Uğur (backend)
-
-- [ ] Kendi alanındaki kodu oku ve sunumda anlatabilecek hale gel: `backend/routers/kap.py`, `routers/panel.py`, `auth.py`, `durum.py`
-- [x] **PK-25** Arıza bildirimine fotoğraf yükleme servisi *(Mısra tamamladı)*
-- [x] **PK-26** Giriş yapmış gönüllünün bildirimlerini hesabına kaydetme ve geçmiş servisi *(Mısra tamamladı)*
-
-### Esmanur (frontend)
-
-- [ ] Kendi taslaklarının (harita, yönetici paneli, bildirim sayfası) API'ye nasıl bağlandığını incele: `frontend/harita.html`, `panel.html`, `js/panel.js`, `js/kap.js`, `js/ortak.js`
-- [x] **PK-27** Sitenin tanıtım (giriş) sayfası *(Mısra tamamladı)*
-- [x] **PK-28** Gönüllü kayıt/giriş ekranı ve QR sayfasına fotoğraf seçme *(Mısra tamamladı)*
+- [x] PK-6 FastAPI iskeleti ve PostgreSQL bağlantısı
+- [x] PK-7 Kap bilgisini döndüren servis
+- [x] PK-8 Bildirim servisi
+- [x] PK-13 Gönüllü kaydı ve JWT ile giriş
+- [x] PK-14 Paneli yalnızca belediyeye açan yetki kontrolü
+- [x] PK-17 Arızayı "çözüldü" yapan servis
+- [x] PK-20 10 dakika spam ve 24 saat eskime kuralları
+- [x] PK-25 Arıza bildirimine fotoğraf yükleme
+- [x] PK-26 Gönüllünün bildirimlerini hesabına kaydetme ve geçmiş
 
 ### Nihal (veritabanı)
+- [x] PK-3 Veritabanı şeması
+- [x] PK-4 Örnek bölge ve kap verisi
+- [x] PK-11 QR üreten betik
+- [x] PK-18 "Doldurdum" kaydı ve durum hesabının doğrulanması
+- [x] PK-23 Temsili QR etiketleri (`etiketler/`, sahaya konmayacak)
+- [x] PK-29 Kap ekleme/kaldırma; kapsam değişti, 6 deneme kabı demo verisi olarak kalıyor
+- [x] PK-30 Yedekleme ve 30 günlük yenileme planı (`db/YEDEKLEME.md`)
 
-- [ ] Şemayı ve örnek veriyi incele: `db/schema.sql`, `db/ornek_veri.sql`, `backend/models.py`, `backend/baslangic.py`, `scripts/qr_uret.py`
-- [x] **PK-29** ~~Gerçek kap konumlarını gir~~ Kapsam değişti: sahaya gerçek kap konmayacak, 6 deneme kabı demo verisi olarak kalıyor. Kaldır butonu ve SQL betiği ileride kullanılmak üzere hazır.
-- [x] **PK-30** Veritabanı yedekleme ve 30 günlük yenileme planı (`db/YEDEKLEME.md`)
-- [x] **PK-23** Temsili QR etiketleri hazırlandı: `etiketler/` klasöründe 6 PNG ve yazdırmalık A4 PDF (sahaya konmayacak)
+### Esmanur (frontend)
+- [ ] PK-5 QR sayfası ve panel ekran taslakları (Esmanur'un kendi taslakları; Jira'da ona atandı)
+- [x] PK-9 Kap sayfası ve butonları
+- [x] PK-10 Kap sayfasının API'ye bağlanması ve teşekkür mesajı
+- [x] PK-15 Giriş ve panel sayfaları
+- [x] PK-16 Panelde filtre ve arıza listesi
+- [x] PK-19 Leaflet haritası, renkli noktalar
+- [x] PK-27 Tanıtım sayfası
+- [x] PK-28 Gönüllü kayıt ekranı ve fotoğraf seçme
+
+### Mısra (lider, test, sunum)
+- [x] PK-1 Gereksinimler ve roller
+- [x] PK-2 GitHub ve Jira bağlantısı
+- [x] PK-12 Uçtan uca test
+- [x] PK-21 Otomatik testler (43 test)
+- [x] PK-22 Siteyi Render'a yükleme
+- [ ] PK-24 Sene sonu raporu ve sunum videosu (rapor ve slaytlar hazır; boşluklar ve video kaldı)
+
+### Ortak
+- [x] PK-31 Mama ve suyun ayrı takibi (backend + frontend)
 
 ### Başlarken (herkes)
 
@@ -105,13 +127,12 @@ git clone https://github.com/misramns25/patinokta-ekip.git
 cd patinokta-ekip/backend
 python -m venv venv && venv\Scripts\activate     # macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
-pytest -v                                         # 25 test geçmeli
-git checkout -b feature/PK-25-foto                # kendi görev numaranla
+pytest -q                                         # 43 test geçmeli
 ```
 
 ## İsteğe bağlı geliştirmeler
 
-- [ ] Mama ve suyun ayrı takibi
+- [x] Mama ve suyun ayrı takibi (PK-31)
 
 ## Commit kuralı (hatırlatma)
 
