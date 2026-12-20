@@ -64,3 +64,4 @@ a.btn { display: inline-block; text-decoration: none; }
 /* PK-49: bağış bağlantıları */
 .bagis-btn { background: #F6EFE4; color: #3A2417; }
 .ust-baglantilar .bagis-bag { background: #F08A24; color: #fff; padding: 3px 10px; border-radius: 999px; }
+.maskot-not { margin: 16px 0 0; text-align: center; font-family: "Fredoka", sans-serif; font-size: 15px; color: #F6EFE4; opacity: .95; }
