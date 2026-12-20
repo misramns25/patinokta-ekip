@@ -1,0 +1,22 @@
+/* PK-46: Marka yüzü – tekir kedi maskotu (yalnızca CSS animasyonu) */
+.maskot { width: 100%; height: auto; overflow: visible; }
+.maskot * { transform-box: fill-box; }
+.m-kuyruk { transform-origin: 0% 100%; animation: m-kuyruk 3.2s ease-in-out infinite; }
+.m-govde { transform-origin: 50% 100%; animation: m-nefes 4s ease-in-out infinite; }
+.m-bas { transform-origin: 50% 90%; animation: m-bas 7s ease-in-out infinite; }
+.m-goz { transform-origin: 50% 50%; animation: m-kirp 5s infinite; }
+.m-kulak-sag { transform-origin: 30% 100%; animation: m-kulak 6s ease-in-out infinite; }
+.m-madalyon { transform-origin: 50% 0%; animation: m-salla 4s ease-in-out infinite; }
+.m-biyik { transform-origin: 50% 0%; animation: m-biyik 3s ease-in-out infinite; }
+
+@keyframes m-kuyruk { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-14deg); } }
+@keyframes m-nefes { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.015, 1.03); } }
+@keyframes m-bas { 0%, 70%, 100% { transform: rotate(0deg); } 78%, 90% { transform: rotate(-6deg); } }
+@keyframes m-kirp { 0%, 90%, 96%, 100% { transform: scaleY(1); } 93% { transform: scaleY(.08); } }
+@keyframes m-kulak { 0%, 80%, 88%, 100% { transform: rotate(0deg); } 84% { transform: rotate(12deg); } }
+@keyframes m-salla { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(8deg); } }
+@keyframes m-biyik { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.5px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .maskot * { animation: none !important; }
+}

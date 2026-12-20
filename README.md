@@ -310,6 +310,7 @@ Jira proje anahtarı: **PK** · Sprint süresi: 2 hafta
 | PK-43 | Arıza fotoğrafı panelde, fotoğraf sınırı, tekrar eden bildirimlerin engellenmesi | Ortak (backend + frontend) |
 | PK-44 | Gönüllü: giriş sonrası yakınımdaki kaplar haritası, yol tarifi | Ortak (frontend) |
 | PK-45 | Düzenli gönüllüler: takip edilen bölge, katkılarım, bugün kimse bakmadı uyarısı | Ortak (backend + frontend) |
+| PK-46 | Tanıtım sayfasında kedi maskotu (marka yüzü), API bağlantısı kaldırıldı | Ortak (frontend) |
 
 PK-32 ve PK-33 iptal edildi: bölge istatistikleri PK-36 ile belediye paneline eklendi.
 
