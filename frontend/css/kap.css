@@ -129,3 +129,7 @@ textarea:focus { outline: none; border-color: var(--turkuaz-acik); }
 
 /* PK-47: gönüllü simgesi – turuncu kedi */
 .kedi-ikon { width: 1.4em; height: 1.4em; vertical-align: -0.3em; display: inline-block; }
+
+/* PK-56 */
+.kap-hayvan:empty { display: none; }
+.kap-hayvan { margin: 6px 0 0; padding: 8px 12px; border-radius: 12px; background: #FFF4E5; color: #7A4A1C; font-size: 14px; }

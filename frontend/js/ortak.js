@@ -9,6 +9,13 @@ const DURUMLAR = {
 };
 
 const TURLER = { mama: "Mama", su: "Su", mama_su: "Mama + su" };
+// PK-56: Kap kimin için? Kedi ve köpek mamaları birbirinin yerine geçmez.
+const HAYVANLAR = { kedi: "🐱 Kedi", kopek: "🐶 Köpek", ortak: "🐱🐶 Ortak" };
+const HAYVAN_NOTU = {
+  kedi: "Bu kap kediler için: lütfen kedi maması koy. Köpek maması kedilere yetmez (taurin eksik).",
+  kopek: "Bu kap köpekler için: lütfen köpek maması koy. Kedi maması köpeklere ağır gelir.",
+  ortak: "Bu kabı kedi ve köpekler birlikte kullanıyor; mümkünse yakına ayrı kedi ve köpek kabı istemek için belediyeye bildir.",
+};
 
 // API'den gelen kullanıcı metnini HTML'e güvenle yazmak için (XSS koruması)
 function esc(metin) {

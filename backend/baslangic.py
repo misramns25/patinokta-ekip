@@ -26,12 +26,12 @@ BOLGELER = [
 ]
 
 ORNEK_KAPLAR = [
-    ("HB-001", "HB", "Giriş, bankların yanı", "mama", 38.3827, 27.1830),
-    ("HB-002", "HB", "Havuz kenarı", "su", 38.3822, 27.1838),
-    ("HB-003", "HB", "Spor alanı", "mama_su", 38.3830, 27.1841),
-    ("AL-001", "AL", "Gar önü", "su", 38.4363, 27.1455),
-    ("KN-001", "KN", "Saat Kulesi yanı", "mama", 38.4187, 27.1291),
-    ("BR-001", "BR", "Küçükpark girişi", "mama_su", 38.4617, 27.2202),
+    ("HB-001", "HB", "Giriş, bankların yanı", "mama", 38.3827, 27.1830, "kedi"),
+    ("HB-002", "HB", "Havuz kenarı", "su", 38.3822, 27.1838, "ortak"),
+    ("HB-003", "HB", "Spor alanı", "mama_su", 38.3830, 27.1841, "kopek"),
+    ("AL-001", "AL", "Gar önü", "su", 38.4363, 27.1455, "ortak"),
+    ("KN-001", "KN", "Saat Kulesi yanı", "mama", 38.4187, 27.1291, "kedi"),
+    ("BR-001", "BR", "Küçükpark girişi", "mama_su", 38.4617, 27.2202, "kopek"),
 ]
 
 
@@ -47,6 +47,11 @@ def sutunlari_guncelle() -> None:
         with engine.begin() as baglanti:
             baglanti.execute(text("ALTER TABLE kullanici ADD COLUMN takip_lokasyon_id INTEGER REFERENCES lokasyon(id)"))
         log.info("kullanici.takip_lokasyon_id sütunu eklendi")
+    kap_sutunlari = {s["name"] for s in inspect(engine).get_columns("kap")}
+    if "hayvan" not in kap_sutunlari:   # PK-56: var olan kapların kimin için olduğu bilinmiyor → ortak
+        with engine.begin() as baglanti:
+            baglanti.execute(text("ALTER TABLE kap ADD COLUMN hayvan VARCHAR(6) NOT NULL DEFAULT 'ortak'"))
+        log.info("kap.hayvan sütunu eklendi")
 
 
 def hazirla() -> None:
@@ -64,10 +69,10 @@ def hazirla() -> None:
 
         if os.getenv("ORNEK_VERI", "").lower() == "true" and db.scalar(select(Kap.id).limit(1)) is None:
             bolge = {l.kod_on: l.id for l in db.scalars(select(Lokasyon))}
-            for kod, kod_on, aciklama, tur, enlem, boylam in ORNEK_KAPLAR:
+            for kod, kod_on, aciklama, tur, enlem, boylam, hayvan in ORNEK_KAPLAR:
                 if kod_on in bolge:
                     db.add(Kap(kod=kod, lokasyon_id=bolge[kod_on], aciklama=aciklama,
-                               tur=tur, enlem=enlem, boylam=boylam))
+                               tur=tur, enlem=enlem, boylam=boylam, hayvan=hayvan))
             db.commit()
             log.info("Deneme kapları eklendi")
 

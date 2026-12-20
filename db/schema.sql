@@ -25,7 +25,9 @@ CREATE TABLE kap (
                  CHECK (tur IN ('mama', 'su', 'mama_su')),
     enlem        NUMERIC(9, 6),                        -- kabın kendi konumu
     boylam       NUMERIC(9, 6),
-    aktif        BOOLEAN NOT NULL DEFAULT TRUE
+    aktif        BOOLEAN NOT NULL DEFAULT TRUE,
+    -- PK-56: kedi maması köpeğe, köpek maması kediye uygun değil
+    hayvan       VARCHAR(6) NOT NULL DEFAULT 'kedi' CHECK (hayvan IN ('kedi', 'kopek', 'ortak'))
 );
 
 CREATE TABLE kullanici (

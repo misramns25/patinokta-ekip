@@ -8,6 +8,7 @@ Icerik = Literal["mama", "su"]
 DolulukDurumu = Literal["dolu", "bos", "bilinmiyor"]
 HaritaDurumu = Literal["dolu", "bos", "bilinmiyor", "ariza", "kritik"]
 KapTuru = Literal["mama", "su", "mama_su"]
+Hayvan = Literal["kedi", "kopek", "ortak"]
 
 
 # ---------- Bildirim ----------
@@ -42,6 +43,7 @@ class KapYanit(BaseModel):
     aciklama: str | None
     lokasyon: str
     tur: KapTuru
+    hayvan: Hayvan = "ortak"
     doluluk: DolulukDurumu
     son_guncelleme: datetime | None
     son_doldurulma: datetime | None
@@ -54,6 +56,7 @@ class KapOzet(BaseModel):
     kod: str
     aciklama: str | None
     tur: KapTuru
+    hayvan: Hayvan = "ortak"
     lokasyon_id: int
     lokasyon: str
     enlem: float | None
@@ -73,6 +76,7 @@ class KapEkle(BaseModel):
     lokasyon_id: int
     aciklama: str = Field(min_length=2, max_length=200)
     tur: KapTuru = "mama"
+    hayvan: Hayvan = "kedi"
     enlem: float = Field(ge=-90, le=90)
     boylam: float = Field(ge=-180, le=180)
 
@@ -337,3 +341,8 @@ class BagisTahmini(BaseModel):
     beklenen: int = Field(description="Fire payı düşülmüş tahmini miktar")
     alt: int = Field(description="%80 aralığın alt sınırı")
     ust: int = Field(description="%80 aralığın üst sınırı")
+
+
+# PK-56: Kabın kimin için olduğu (kedi / köpek / ortak)
+class HayvanIstek(BaseModel):
+    hayvan: Hayvan

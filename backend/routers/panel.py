@@ -9,8 +9,8 @@ from auth import belediye_gerekli, sifirlama_tokeni_uret
 from database import get_db
 from durum import ARIZA_TURLERI, kap_durumu
 from models import Bildirim, Foto, Kap, Kullanici, Lokasyon, simdi_utc
-from routers.kap import kap_ozet
-from schemas import ArizaKaydi, BolgeDoldurma, BolgeRaporu, DoldurmaIstatistigi, GunlukDoldurma, KapEkle, KapOzet, PersonelIstek, PersonelKaydi, Rapor, SifirlamaBaglantisi
+from routers.kap import kap_bul, kap_ozet
+from schemas import HayvanIstek, ArizaKaydi, BolgeDoldurma, BolgeRaporu, DoldurmaIstatistigi, GunlukDoldurma, KapEkle, KapOzet, PersonelIstek, PersonelKaydi, Rapor, SifirlamaBaglantisi
 
 router = APIRouter(prefix="/api", tags=["belediye paneli"], dependencies=[Depends(belediye_gerekli)])
 
@@ -119,11 +119,20 @@ def kap_ekle(veri: KapEkle, db: Session = Depends(get_db), _: Kullanici = Depend
 
     kap = Kap(
         kod=f"{lokasyon.kod_on}-{sira:03d}", lokasyon_id=lokasyon.id, aciklama=veri.aciklama.strip(),
-        tur=veri.tur, enlem=round(veri.enlem, 6), boylam=round(veri.boylam, 6),
+        tur=veri.tur, hayvan=veri.hayvan, enlem=round(veri.enlem, 6), boylam=round(veri.boylam, 6),
     )
     db.add(kap)
     db.commit()
     db.refresh(kap)
+    return kap_ozet(db, kap)
+
+
+@router.patch("/kap/{kod}/hayvan", response_model=KapOzet, summary="Kabın kimin için olduğunu değiştir (kedi/köpek/ortak)")
+def kap_hayvan(kod: str, veri: HayvanIstek, db: Session = Depends(get_db)):
+    """PK-56: Kedi ve köpek mamaları farklı; kap etiketi doğru olsun ki gönüllü doğru mamayı koysun."""
+    kap = kap_bul(db, kod)
+    kap.hayvan = veri.hayvan
+    db.commit()
     return kap_ozet(db, kap)
 
 

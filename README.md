@@ -319,6 +319,8 @@ Jira proje anahtarı: **PK** · Sprint süresi: 2 hafta
 | PK-52 | Veteriner ve yardımlaşma ağı: gönüllü veterinerler (şu an açık mı), yardım çağrısı, "ben götürüyorum", veteriner bağışı | Ortak (backend + frontend + veritabanı) |
 | PK-53 | Mama kabı kedilerin arasında, kediler yakınlaştırıldı | Ortak (frontend) |
 | PK-54 | Beklenen bağış tahmini: geçmiş teslim oranı (Bayes düzeltmeli) ve söz yaşına göre fire payı, %80 aralık | Ortak (backend + frontend) |
+| PK-55 | Maskot ailesine Alman kurdu | Ortak (frontend) |
+| PK-56 | Kedi / köpek / ortak kap ayrımı: QR sayfasında doğru mama uyarısı, haritada filtre, panelde değiştirme | Ortak (backend + frontend + veritabanı) |
 
 PK-32 ve PK-33 iptal edildi: bölge istatistikleri PK-36 ile belediye paneline eklendi.
 

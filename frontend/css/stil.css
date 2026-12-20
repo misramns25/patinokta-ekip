@@ -199,3 +199,5 @@ a.btn { display: inline-block; text-decoration: none; }
 .tahmin-aciklama { margin: 8px 0 12px; font-size: 13px; color: var(--soluk); }
 .tahmin-aciklama summary { cursor: pointer; font-weight: 600; color: var(--vurgu); }
 .satir-etiket input[type=checkbox] { width: auto; margin: 0; }
+.hayvan-sec { margin-top: 4px; padding: 3px 6px; font-size: 12px; width: auto; }
+.cip-ayrac { display: inline-block; width: 1px; height: 22px; background: var(--cizgi); margin: 0 6px; vertical-align: middle; }

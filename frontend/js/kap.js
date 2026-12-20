@@ -79,7 +79,8 @@ async function kapYukle() {
     return;
   }
   $("kap-kod").textContent = kap.kod;
-  $("kap-yer").textContent = [kap.lokasyon, kap.aciklama, TURLER[kap.tur] + " kabı"].filter(Boolean).join(" · ");
+  $("kap-yer").textContent = [kap.lokasyon, kap.aciklama, TURLER[kap.tur] + " kabı", HAYVANLAR[kap.hayvan]].filter(Boolean).join(" · ");
+  if (kap.tur !== "su") $("kap-hayvan").textContent = HAYVAN_NOTU[kap.hayvan] || "";
   durumKutulari(kap);
   butonSatirlari(kap);
 

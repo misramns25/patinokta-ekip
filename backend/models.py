@@ -30,6 +30,8 @@ class Kap(Base):
     lokasyon_id: Mapped[int] = mapped_column(ForeignKey("lokasyon.id"))
     aciklama: Mapped[str | None] = mapped_column(String(200))
     tur: Mapped[str] = mapped_column(String(10), default="mama")  # mama | su | mama_su
+    # PK-56: kedi maması köpeğe, köpek maması kediye uygun değil; kap kimin için?
+    hayvan: Mapped[str] = mapped_column(String(6), default="kedi")  # kedi | kopek | ortak
     enlem: Mapped[float | None] = mapped_column(Numeric(9, 6, asdecimal=False))
     boylam: Mapped[float | None] = mapped_column(Numeric(9, 6, asdecimal=False))
     aktif: Mapped[bool] = mapped_column(Boolean, default=True)

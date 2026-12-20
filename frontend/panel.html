@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="/static/css/stil.css?v=52">
+  <link rel="stylesheet" href="/static/css/stil.css?v=56">
 </head>
 <body>
   <header class="ust">
@@ -92,6 +92,12 @@
             <option value="mama">Mama</option>
             <option value="su">Su</option>
             <option value="mama_su">Mama + su</option>
+          </select>
+          <label for="hayvan">Kimin için?</label>
+          <select id="hayvan">
+            <option value="kedi">🐱 Kedi</option>
+            <option value="kopek">🐶 Köpek</option>
+            <option value="ortak">🐱🐶 Ortak</option>
           </select>
           <label>Konum <small class="bos-durum">(haritada kabın olduğu yere tıklayın)</small></label>
           <input id="konum" readonly placeholder="Henüz seçilmedi">
@@ -200,8 +206,8 @@
   </dialog>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="/static/js/ortak.js?v=52"></script>
+  <script src="/static/js/ortak.js?v=56"></script>
   <script src="/static/js/doldurma.js?v=52"></script>
-  <script src="/static/js/panel.js?v=52"></script>
+  <script src="/static/js/panel.js?v=56"></script>
 </body>
 </html>

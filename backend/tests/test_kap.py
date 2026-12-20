@@ -724,3 +724,17 @@ def test_bagis_tahmini_fire_payi():
     mama = next(t for t in istemci().get("/api/panel/bagis-tahmini", headers=b).json() if t["tur"] == "mama")
     assert mama["beklenen"] == 20                       # 70 × 4/7 × 0,5
     assert istemci().get("/api/panel/bagis-tahmini").status_code == 401
+
+
+# ---------- PK-56: Kedi / köpek kapları ----------
+def test_kap_hayvan_varsayilan_ve_degistirme():
+    b = belediye_basligi()
+    r = istemci().post("/api/kap", json={"lokasyon_id": 1, "aciklama": "Köpek kabı", "tur": "mama", "hayvan": "kopek",
+                                         "enlem": 38.38, "boylam": 27.18}, headers=b)
+    assert r.status_code == 201 and r.json()["hayvan"] == "kopek"
+    kod = r.json()["kod"]
+    assert istemci().get(f"/api/kap/{kod}").json()["hayvan"] == "kopek"
+    assert istemci().patch(f"/api/kap/{kod}/hayvan", json={"hayvan": "ortak"}, headers=b).json()["hayvan"] == "ortak"
+    assert istemci().patch(f"/api/kap/{kod}/hayvan", json={"hayvan": "kus"}, headers=b).status_code == 422
+    assert istemci().patch(f"/api/kap/{kod}/hayvan", json={"hayvan": "kedi"}, headers=gonullu_basligi()).status_code == 403
+    assert istemci().get("/api/kap/HB-001").json()["hayvan"] in ("kedi", "kopek", "ortak")

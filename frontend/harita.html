@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="/static/css/stil.css?v=52">
+  <link rel="stylesheet" href="/static/css/stil.css?v=56">
 </head>
 <body>
   <div class="harita-sayfa">
@@ -24,10 +24,10 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="/static/js/ortak.js?v=52"></script>
+  <script src="/static/js/ortak.js?v=56"></script>
   <script>
     const YENILEME_MS = 30000;
-    let bolgeler = [], kaplar = [], aktifBolge = "tumu", ilkYukleme = true;
+    let bolgeler = [], kaplar = [], aktifBolge = "tumu", aktifHayvan = "tumu", ilkYukleme = true;
 
     if (!haritaKullanilabilir("harita")) throw new Error("Harita kütüphanesi yüklenemedi");
     const harita = L.map("harita").setView([38.425, 27.175], 12);
@@ -46,7 +46,8 @@
     lejant.addTo(harita);
 
     function gorunenKaplar() {
-      return kaplar.filter((k) => k.enlem != null && (aktifBolge === "tumu" || k.lokasyon_id === aktifBolge));
+      return kaplar.filter((k) => k.enlem != null && (aktifBolge === "tumu" || k.lokasyon_id === aktifBolge) &&
+        (aktifHayvan === "tumu" || k.hayvan === aktifHayvan || k.hayvan === "ortak"));
     }
 
     function bolgeButonlari() {
@@ -57,9 +58,15 @@
         `<button class="cip ${aktifBolge === "tumu" ? "aktif" : ""}" data-b="tumu">Tüm bölgeler (${kaplar.length})</button>` +
         bolgeler.map((b) =>
           `<button class="cip ${aktifBolge === b.id ? "aktif" : ""}" data-b="${b.id}">${esc(b.ad)} (${sayi[b.id] || 0})</button>`
-        ).join("");
-      nav.querySelectorAll("button").forEach((btn) => {
+        ).join("") +
+        '<span class="cip-ayrac" aria-hidden="true"></span>' +
+        [["tumu", "🐱🐶 Hepsi"], ["kedi", "🐱 Kedi kapları"], ["kopek", "🐶 Köpek kapları"]].map(([h, a]) =>
+          `<button class="cip ${aktifHayvan === h ? "aktif" : ""}" data-h="${h}">${a}</button>`).join("");
+      nav.querySelectorAll("button[data-b]").forEach((btn) => {
         btn.onclick = () => bolgeSec(btn.dataset.b === "tumu" ? "tumu" : Number(btn.dataset.b));
+      });
+      nav.querySelectorAll("button[data-h]").forEach((btn) => {
+        btn.onclick = () => { aktifHayvan = btn.dataset.h; bolgeButonlari(); ciz(); };
       });
     }
 
@@ -91,7 +98,7 @@
           radius: 11, color: "#fff", weight: 2, fillColor: r.renk, fillOpacity: 0.95,
         }).bindPopup(
           `<div class="popup-baslik">${esc(k.kod)} · ${esc(k.aciklama)}</div>` +
-          `${esc(k.lokasyon)}<br>Tür: ${TURLER[k.tur]}<br>Harita rengi: <b>${r.etiket}</b><br>${icerik}` +
+          `${esc(k.lokasyon)}<br>Tür: ${TURLER[k.tur]} · ${HAYVANLAR[k.hayvan] || ""}<br>Harita rengi: <b>${r.etiket}</b><br>${icerik}` +
           `<br>Son bildirim: ${zamanMetni(k.son_bildirim)}${doldurma}` +
           `<br><a class="popup-link" href="/kap/${encodeURIComponent(k.kod)}">Bildirim yap →</a>`
         ).addTo(katman);

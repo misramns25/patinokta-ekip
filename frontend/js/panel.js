@@ -201,7 +201,7 @@ $("ekle").addEventListener("click", async () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        lokasyon_id: Number($("bolge").value), aciklama, tur: $("tur").value,
+        lokasyon_id: Number($("bolge").value), aciklama, tur: $("tur").value, hayvan: $("hayvan").value,
         enlem: secilenKonum.lat, boylam: secilenKonum.lng,
       }),
     });
@@ -234,7 +234,8 @@ async function listeYukle() {
       <tr>
         <td><a href="/kap/${encodeURIComponent(k.kod)}" target="_blank"><b>${esc(k.kod)}</b></a></td>
         <td>${esc(k.lokasyon)}<br><small>${esc(k.aciklama)}</small></td>
-        <td>${TURLER[k.tur]}</td>
+        <td>${TURLER[k.tur]}<br><select class="hayvan-sec" data-kod="${esc(k.kod)}" aria-label="${esc(k.kod)} kimin için">${
+          Object.entries(HAYVANLAR).map(([d, a]) => `<option value="${d}" ${k.hayvan === d ? "selected" : ""}>${a}</option>`).join("")}</select></td>
         <td>${rozet(k.durum)}${k.mama ? `<br><small>🍖 ${DURUMLAR[k.mama].etiket}</small>` : ""}${k.su ? `<br><small>💧 ${DURUMLAR[k.su].etiket}</small>` : ""}${k.acik_ariza_sayisi && !k.ariza_dogrulandi ? `<br><small class="dogrulanmadi">Arıza bildirimi doğrulanmadı</small>` : ""}</td>
         <td>${zamanMetni(k.son_bildirim)}</td>
         <td>${icerikDoldurma(k)}</td>
@@ -509,5 +510,24 @@ $("yardim-liste").addEventListener("click", async (olay) => {
     $("yardim-mesaj").textContent = e.message;
     $("yardim-mesaj").className = "mesaj hata";
     b.disabled = false;
+  }
+});
+
+/* ---------- PK-56: Kabın kimin için olduğunu değiştir ---------- */
+$("liste").addEventListener("change", async (olay) => {
+  const s = olay.target.closest("select.hayvan-sec");
+  if (!s) return;
+  s.disabled = true;
+  try {
+    await yetkiliApi(`/api/kap/${encodeURIComponent(s.dataset.kod)}/hayvan`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hayvan: s.value }),
+    });
+    $("liste-mesaj").textContent = `${s.dataset.kod}: ${HAYVANLAR[s.value]} olarak kaydedildi. Kabın QR sayfasındaki mama uyarısı da buna göre değişir.`;
+    $("liste-mesaj").className = "mesaj tamam";
+  } catch (e) {
+    $("liste-mesaj").textContent = e.message;
+    $("liste-mesaj").className = "mesaj hata";
+  } finally {
+    s.disabled = false;
   }
 });

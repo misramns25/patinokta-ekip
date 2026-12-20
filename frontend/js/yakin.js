@@ -83,7 +83,7 @@ function yakinCiz() {
         ${yakin.konum && i === 0 ? `<span class="yakin-rozet">En yakın</span>` : ""}
         ${k.uzaklik != null && yakin.konum ? `<span class="yakin-mesafe">${mesafeMetni(k.uzaklik)}</span>` : ""}
       </div>
-      <p class="yakin-yer">${esc(k.lokasyon)} · ${esc(k.aciklama || "")}</p>
+      <p class="yakin-yer">${esc(k.lokasyon)} · ${esc(k.aciklama || "")} · ${HAYVANLAR[k.hayvan] || ""}</p>
       <p class="yakin-durum">${k.mama ? `🍖 ${DURUMLAR[k.mama].etiket}` : ""} ${k.su ? `💧 ${DURUMLAR[k.su].etiket}` : ""}
         · <b>${neYapmali(k)}</b></p>
       <div class="yakin-dugmeler">
