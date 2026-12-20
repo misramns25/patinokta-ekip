@@ -18,7 +18,7 @@
 @keyframes m-biyik { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.5px); } }
 
 /* PK-51: Beyaz yavru ve yatan kedi */
-.maskot .y-kedi, .maskot .l-kedi, .maskot .m-kedi { transform-box: view-box; }
+.maskot .y-kedi, .maskot .l-kedi, .maskot .m-kedi, .maskot .m-kap { transform-box: view-box; transform-origin: 0 0; }
 .y-kuyruk { transform-origin: 0% 100%; animation: y-kuyruk 2.4s ease-in-out infinite; }
 .y-govde { transform-origin: 50% 100%; animation: m-nefes 3s ease-in-out infinite; }
 .y-bas { transform-origin: 50% 95%; animation: y-bas 6s ease-in-out infinite; }
