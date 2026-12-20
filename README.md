@@ -312,6 +312,9 @@ Jira proje anahtarı: **PK** · Sprint süresi: 2 hafta
 | PK-45 | Düzenli gönüllüler: takip edilen bölge, katkılarım, bugün kimse bakmadı uyarısı | Ortak (backend + frontend) |
 | PK-46 | Tanıtım sayfasında kedi maskotu (marka yüzü), API bağlantısı kaldırıldı | Ortak (frontend) |
 | PK-47 | Gönüllü simgesi turuncu kedi oldu | Ortak (frontend) |
+| PK-48 | Tombul maskot, altın Z madalyon, kedili adım simgeleri | Ortak (frontend) |
+| PK-49 | Bağış: bağış sözü sayfası, belediye panelinde bağış listesi, toplamlar | Ortak (backend + frontend + veritabanı) |
+| PK-50 | Hata düzeltmeleri: harita yüklenmezse sayfa çökmesin, anlaşılır hata mesajları, tek tip önbellek sürümü | Ortak (frontend) |
 
 PK-32 ve PK-33 iptal edildi: bölge istatistikleri PK-36 ile belediye paneline eklendi.
 

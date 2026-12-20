@@ -180,3 +180,5 @@ a.btn { display: inline-block; text-decoration: none; }
 
 /* PK-47: gönüllü simgesi – turuncu kedi */
 .kedi-ikon { width: 1.4em; height: 1.4em; vertical-align: -0.3em; display: inline-block; }
+
+.harita-yok { margin: 0; padding: 18px; text-align: center; color: var(--soluk); background: #F2EBE2; border-radius: 12px; }

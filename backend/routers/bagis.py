@@ -1,0 +1,74 @@
+"""PK-49: Bağış.
+
+Site para tahsil etmez (pilot aşamasında ödeme altyapısı yok). Bağışçı ne
+vereceğini (mama kg, kap adedi veya TL) ve hangi bölgeye gitmesini istediğini
+bırakır; belediye personeli bağışçıyla iletişime geçip teslim alınca işaretler.
+Ana sayfada yalnızca teslim alınan bağışların toplamı görünür; bağışçının
+iletişim bilgisini yalnızca belediye görür.
+"""
+from datetime import timedelta
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from auth import belediye_gerekli
+from database import get_db
+from models import Bagis, Lokasyon, simdi_utc
+from routers.kap import cihaz_izi
+from schemas import BagisDurumIstek, BagisIstek, BagisKaydi, BagisOzeti, BagisYanit
+
+router = APIRouter(prefix="/api", tags=["bağış"])
+
+SAATLIK_SINIR = 3  # aynı cihaz 1 saatte en fazla 3 bağış sözü bırakabilir
+
+
+@router.post("/bagis", response_model=BagisYanit, status_code=201, summary="Bağış sözü bırak")
+def bagis_birak(istek: BagisIstek, request: Request, db: Session = Depends(get_db)):
+    if istek.lokasyon_id is not None and db.get(Lokasyon, istek.lokasyon_id) is None:
+        raise HTTPException(status_code=404, detail="Bölge bulunamadı")
+    iz = cihaz_izi(request)
+    son_saat = db.scalar(select(func.count(Bagis.id)).where(
+        Bagis.cihaz_izi == iz, Bagis.tarih > simdi_utc() - timedelta(hours=1)))
+    if son_saat >= SAATLIK_SINIR:
+        raise HTTPException(status_code=429, detail="Kısa sürede çok fazla bağış sözü bırakıldı, lütfen daha sonra deneyin")
+    bagis = Bagis(ad=istek.ad.strip(), iletisim=istek.iletisim.strip(), tur=istek.tur, miktar=istek.miktar,
+                  lokasyon_id=istek.lokasyon_id, notu=(istek.notu or "").strip() or None, cihaz_izi=iz)
+    db.add(bagis)
+    db.commit()
+    return BagisYanit(bagis_id=bagis.id,
+                      mesaj="Teşekkürler! Belediye ekibi teslimat için seninle iletişime geçecek.")
+
+
+@router.get("/bagis/ozet", response_model=BagisOzeti, summary="Bağış toplamları")
+def bagis_ozeti(db: Session = Depends(get_db)):
+    """Teslim alınan bağışların toplamı ve bekleyen söz sayısı (kişisel bilgi içermez)."""
+    def toplam(tur: str) -> int:
+        return db.scalar(select(func.coalesce(func.sum(Bagis.miktar), 0)).where(
+            Bagis.tur == tur, Bagis.durum == "teslim_alindi")) or 0
+    bagisci = db.scalar(select(func.count(func.distinct(Bagis.iletisim))).where(Bagis.durum == "teslim_alindi")) or 0
+    bekleyen = db.scalar(select(func.count(Bagis.id)).where(Bagis.durum == "bekliyor")) or 0
+    return BagisOzeti(mama_kg=toplam("mama"), kap_adet=toplam("kap"), para_tl=toplam("para"),
+                      bagisci_sayisi=bagisci, bekleyen=bekleyen)
+
+
+@router.get("/panel/bagislar", response_model=list[BagisKaydi], summary="Bağış sözleri (belediye)",
+            dependencies=[Depends(belediye_gerekli)], tags=["belediye paneli"])
+def bagislar(db: Session = Depends(get_db)):
+    satirlar = db.execute(select(Bagis, Lokasyon.ad).outerjoin(Lokasyon, Bagis.lokasyon_id == Lokasyon.id)
+                          .order_by((Bagis.durum == "bekliyor").desc(), Bagis.tarih.desc()).limit(200)).all()
+    return [BagisKaydi(id=b.id, ad=b.ad, iletisim=b.iletisim, tur=b.tur, miktar=b.miktar, bolge=bolge,
+                       notu=b.notu, durum=b.durum, tarih=b.tarih) for b, bolge in satirlar]
+
+
+@router.patch("/panel/bagislar/{bagis_id}", response_model=BagisKaydi, summary="Bağış durumunu değiştir (belediye)",
+              dependencies=[Depends(belediye_gerekli)], tags=["belediye paneli"])
+def bagis_durumu(bagis_id: int, istek: BagisDurumIstek, db: Session = Depends(get_db)):
+    bagis = db.get(Bagis, bagis_id)
+    if bagis is None:
+        raise HTTPException(status_code=404, detail="Bağış bulunamadı")
+    bagis.durum = istek.durum
+    db.commit()
+    bolge = db.get(Lokasyon, bagis.lokasyon_id).ad if bagis.lokasyon_id else None
+    return BagisKaydi(id=bagis.id, ad=bagis.ad, iletisim=bagis.iletisim, tur=bagis.tur, miktar=bagis.miktar,
+                      bolge=bolge, notu=bagis.notu, durum=bagis.durum, tarih=bagis.tarih)

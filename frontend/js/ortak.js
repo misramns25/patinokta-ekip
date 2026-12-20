@@ -34,12 +34,34 @@ function zamanMetni(iso) {
   return `${Math.round(saat / 24)} gün önce`;
 }
 
+// Sunucu hatasını kullanıcının anlayacağı tek cümleye çevirir (422'de detail bir listedir)
+const ALAN_ADLARI = { email: "E-posta", sifre: "Şifre", ad: "Ad", iletisim: "İletişim bilgisi", miktar: "Miktar",
+  tur: "Tür", aciklama: "Açıklama", notu: "Not", lokasyon_id: "Bölge" };
+function hataMetni(veri, durum) {
+  const d = veri && veri.detail;
+  if (typeof d === "string") return d;
+  if (Array.isArray(d) && d.length) {
+    const alan = ALAN_ADLARI[d[0].loc?.[d[0].loc.length - 1]] || "Bir alan";
+    return `${alan} geçerli değil, lütfen kontrol edin.`;
+  }
+  if (durum >= 500) return "Sunucuda bir sorun oluştu, biraz sonra tekrar deneyin.";
+  if (durum === 0) return "İnternet bağlantısı yok gibi görünüyor.";
+  return `İstek başarısız (${durum})`;
+}
+
 async function apiGetir(yol, secenekler = {}) {
-  const yanit = await fetch(yol, secenekler);
+  let yanit;
+  try {
+    yanit = await fetch(yol, secenekler);
+  } catch {
+    const hata = new Error(hataMetni(null, 0));
+    hata.status = 0;
+    throw hata;
+  }
   let veri = null;
   try { veri = await yanit.json(); } catch { /* gövde yok */ }
   if (!yanit.ok) {
-    const hata = new Error((veri && veri.detail) || `İstek başarısız (${yanit.status})`);
+    const hata = new Error(hataMetni(veri, yanit.status));
     hata.status = yanit.status;
     throw hata;
   }
@@ -85,4 +107,12 @@ function kapSimge(durum, icerik = "mama", { acik = false } = {}) {
     `<rect x="20" y="37" width="24" height="5" rx="2" fill="${govde}"/>` +
     `<g fill="${pati}" opacity=".9"><ellipse cx="32" cy="30" rx="3.6" ry="2.9"/><circle cx="27.8" cy="25.8" r="1.5"/><circle cx="32" cy="24.4" r="1.5"/><circle cx="36.2" cy="25.8" r="1.5"/></g>` +
     ust + `</svg>`;
+}
+
+// Harita kütüphanesi (Leaflet) yüklenemezse sayfanın geri kalanı çalışmaya devam etsin
+function haritaKullanilabilir(kutuId) {
+  if (typeof L !== "undefined") return true;
+  const kutu = document.getElementById(kutuId);
+  if (kutu) kutu.innerHTML = '<p class="harita-yok">Harita şu an yüklenemedi. Liste ve diğer bölümler çalışıyor; sayfayı yenileyerek tekrar deneyebilirsin.</p>';
+  return false;
 }

@@ -62,3 +62,17 @@ CREATE TABLE foto (
     icerik       BYTEA NOT NULL,
     tarih        TIMESTAMP NOT NULL DEFAULT (NOW() AT TIME ZONE 'utc')
 );
+
+-- PK-49: Bağış sözleri (site para almaz; belediye teslim alınca işaretler)
+CREATE TABLE bagis (
+    id           SERIAL PRIMARY KEY,
+    ad           VARCHAR(100) NOT NULL,
+    iletisim     VARCHAR(150) NOT NULL,
+    tur          VARCHAR(10)  NOT NULL CHECK (tur IN ('mama', 'kap', 'para')),
+    miktar       INT          NOT NULL CHECK (miktar > 0),
+    lokasyon_id  INT REFERENCES lokasyon(id),
+    notu         VARCHAR(300),
+    durum        VARCHAR(15)  NOT NULL DEFAULT 'bekliyor' CHECK (durum IN ('bekliyor', 'teslim_alindi', 'iptal')),
+    tarih        TIMESTAMP    NOT NULL DEFAULT (NOW() AT TIME ZONE 'utc'),
+    cihaz_izi    VARCHAR(64)  NOT NULL
+);

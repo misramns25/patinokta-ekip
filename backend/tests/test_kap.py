@@ -604,3 +604,36 @@ def test_katkilarim():
     assert (k["toplam_doldurma"], k["bu_ay_mama"], k["bu_ay_su"]) == (1, 1, 0)
     assert k["son_7_gun"] == 4 and k["gun_serisi"] == 2
     assert k["bu_ay_ariza"] == 1
+
+
+# ---------- PK-49: Bağış ----------
+BAGIS = {"ad": "Ayşe", "iletisim": "ayse@ornek.com", "tur": "mama", "miktar": 10, "lokasyon_id": 1}
+
+
+def test_bagis_sozu_birakilir_ozet_teslimden_sonra_artar():
+    r = istemci().post("/api/bagis", json=BAGIS)
+    assert r.status_code == 201
+    bagis_id = r.json()["bagis_id"]
+    ozet = istemci().get("/api/bagis/ozet").json()
+    assert ozet["mama_kg"] == 0 and ozet["bekleyen"] == 1
+    r = istemci().patch(f"/api/panel/bagislar/{bagis_id}", json={"durum": "teslim_alindi"}, headers=belediye_basligi())
+    assert r.status_code == 200 and r.json()["bolge"].startswith("Buca")
+    ozet = istemci().get("/api/bagis/ozet").json()
+    assert ozet["mama_kg"] == 10 and ozet["bagisci_sayisi"] == 1 and ozet["bekleyen"] == 0
+
+
+def test_bagis_listesi_yalnizca_belediye():
+    istemci().post("/api/bagis", json=BAGIS)
+    assert istemci().get("/api/panel/bagislar").status_code == 401
+    assert istemci().get("/api/panel/bagislar", headers=gonullu_basligi()).status_code == 403
+    liste = istemci().get("/api/panel/bagislar", headers=belediye_basligi()).json()
+    assert liste[0]["iletisim"] == "ayse@ornek.com"
+
+
+def test_bagis_gecersiz_ve_sinir():
+    assert istemci().post("/api/bagis", json={**BAGIS, "miktar": 0}).status_code == 422
+    assert istemci().post("/api/bagis", json={**BAGIS, "tur": "altin"}).status_code == 422
+    assert istemci().post("/api/bagis", json={**BAGIS, "lokasyon_id": 99}).status_code == 404
+    for _ in range(3):
+        assert istemci("9.9.9.9").post("/api/bagis", json=BAGIS).status_code == 201
+    assert istemci("9.9.9.9").post("/api/bagis", json=BAGIS).status_code == 429

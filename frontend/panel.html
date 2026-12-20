@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="/static/css/stil.css?v=45">
+  <link rel="stylesheet" href="/static/css/stil.css?v=49">
 </head>
 <body>
   <header class="ust">
@@ -130,6 +130,18 @@
     </section>
 
     <section class="kart">
+      <h2>Bağışlar <small class="bos-durum">(bekleyenler üstte)</small></h2>
+      <p class="bos-durum">Bağışçıyla iletişime geçip teslim aldığınızda "Teslim alındı" deyin; ana sayfadaki bağış toplamına o zaman eklenir.</p>
+      <div class="tablo-kap">
+        <table>
+          <thead><tr><th>Tarih</th><th>Bağışçı</th><th>İletişim</th><th>Bağış</th><th>Bölge</th><th>Not</th><th>Durum</th><th></th></tr></thead>
+          <tbody id="bagis-liste"></tbody>
+        </table>
+      </div>
+      <p id="bagis-mesaj" class="mesaj" role="status"></p>
+    </section>
+
+    <section class="kart">
       <h2>Veri temizliği</h2>
       <p class="bos-durum">Veritabanında gereksiz veri birikmesin diye site her açıldığında eski kayıtları kendisi siler: 90 günden eski doluluk bildirimleri ve çözülmüş arızalar, 30 günden eski çözülmüş arıza fotoğrafları. Açık arızalar ve her kabın son doldurulma kaydı korunur.</p>
       <button id="temizle" class="btn kucuk ikincil" type="button">Şimdi temizle</button>
@@ -144,8 +156,8 @@
   </dialog>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="/static/js/ortak.js?v=35"></script>
-  <script src="/static/js/doldurma.js?v=41"></script>
-  <script src="/static/js/panel.js?v=43"></script>
+  <script src="/static/js/ortak.js?v=49"></script>
+  <script src="/static/js/doldurma.js?v=49"></script>
+  <script src="/static/js/panel.js?v=49"></script>
 </body>
 </html>

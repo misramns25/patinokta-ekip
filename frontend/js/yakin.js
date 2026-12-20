@@ -29,7 +29,7 @@ function neYapmali(k) {
 }
 
 function yakinHaritaKur() {
-  if (yakin.harita) return;
+  if (yakin.harita || !haritaKullanilabilir("yakin-harita")) return;
   yakin.harita = L.map("yakin-harita").setView([38.425, 27.175], 11);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, attribution: "© OpenStreetMap katkıda bulunanlar",
@@ -52,8 +52,8 @@ function yakinCiz() {
     liste.sort((a, b) => a.uzaklik - b.uzaklik);
   }
 
-  yakin.katman.clearLayers();
-  liste.forEach((k, i) => {
+  if (yakin.katman) yakin.katman.clearLayers();
+  if (yakin.katman) liste.forEach((k, i) => {
     const renk = DURUMLAR[k.durum].renk;
     const enYakin = yakin.konum && i === 0;
     L.circleMarker([k.enlem, k.boylam], {
@@ -67,7 +67,7 @@ function yakinCiz() {
   // Konum varsa sen + en yakın 3 kap, yoksa listedeki kaplar ekrana sığsın
   const noktalar = liste.slice(0, yakin.konum ? 3 : 10).map((k) => [k.enlem, k.boylam]);
   if (yakin.konum) noktalar.push([yakin.konum.lat, yakin.konum.lng]);
-  if (noktalar.length) yakin.harita.fitBounds(noktalar, { padding: [40, 40], maxZoom: 17 });
+  if (noktalar.length) yakin.harita?.fitBounds(noktalar, { padding: [40, 40], maxZoom: 17 });
   if (yakin.ben) yakin.ben.bringToFront();
 
   const kutu = document.getElementById("yakin-liste");
@@ -104,7 +104,7 @@ function konumumuBul() {
     yakin.konum = { lat: p.coords.latitude, lng: p.coords.longitude };
     document.getElementById("yakin-bolge").value = "";
     if (yakin.ben) yakin.ben.remove();
-    yakin.ben = L.circleMarker([yakin.konum.lat, yakin.konum.lng], {
+    if (yakin.harita) yakin.ben = L.circleMarker([yakin.konum.lat, yakin.konum.lng], {
       radius: 8, color: "#fff", weight: 3, fillColor: "#2563eb", fillOpacity: 1,
     }).bindPopup("Buradasın").addTo(yakin.harita);
     durum.textContent = "Kaplar sana olan uzaklığa göre sıralandı. Konumun yalnızca bu sayfada kullanılır, kaydedilmez.";
@@ -132,11 +132,11 @@ async function yakinKaplariAc() {
       takip.value = String(takipId);
       secim.value = String(takipId);
       const b = bolgeler.find((x) => x.id === takipId);
-      if (b && b.enlem != null) yakin.harita.setView([b.enlem, b.boylam], 15);
+      if (b && b.enlem != null) yakin.harita?.setView([b.enlem, b.boylam], 15);
     }
     bakilmayanlariGoster(takipId);
     yakinCiz();
-    setTimeout(() => yakin.harita.invalidateSize(), 50);   // gizli bölümden açılınca harita boyutunu düzelt
+    setTimeout(() => yakin.harita?.invalidateSize(), 50);   // gizli bölümden açılınca harita boyutunu düzelt
   } catch {
     document.getElementById("yakin-liste").innerHTML = `<p class="bos-durum">Kaplar yüklenemedi.</p>`;
   }
@@ -145,7 +145,7 @@ async function yakinKaplariAc() {
 document.getElementById("yakin-konum").addEventListener("click", konumumuBul);
 document.getElementById("yakin-bolge").addEventListener("change", (e) => {
   const b = yakin.bolgeler.find((x) => String(x.id) === e.target.value);
-  if (b && b.enlem != null) yakin.harita.setView([b.enlem, b.boylam], 15);
+  if (b && b.enlem != null) yakin.harita?.setView([b.enlem, b.boylam], 15);
   yakinCiz();
 });
 document.getElementById("yakin-ilgi").addEventListener("change", yakinCiz);

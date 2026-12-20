@@ -59,3 +59,7 @@ a.btn { display: inline-block; text-decoration: none; }
 
 /* PK-47: gönüllü simgesi – turuncu kedi */
 .kedi-ikon { width: 1.4em; height: 1.4em; vertical-align: -0.3em; display: inline-block; }
+
+/* PK-49: bağış bağlantıları */
+.bagis-btn { background: #F6EFE4; color: #3A2417; }
+.ust-baglantilar .bagis-bag { background: #F08A24; color: #fff; padding: 3px 10px; border-radius: 999px; }

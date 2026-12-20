@@ -75,6 +75,7 @@ async function panelAc() {
   arizalariYukle();
   listeYukle();
   personelYukle();
+  bagislariYukle();
 }
 
 /* ---------- RAPOR ---------- */
@@ -163,7 +164,7 @@ async function arizaCoz(id, buton) {
 
 /* ---------- HARİTADAN KONUM SEÇME ---------- */
 function haritaKur() {
-  if (secimHaritasi) return;
+  if (secimHaritasi || !haritaKullanilabilir("secim-harita")) return;
   secimHaritasi = L.map("secim-harita");
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, attribution: "© OpenStreetMap katkıda bulunanlar",
@@ -329,3 +330,47 @@ async function veriTemizle() {
 $("temizle").addEventListener("click", veriTemizle);
 
 if (token) panelAc();
+
+/* ---------- PK-49: BAĞIŞLAR ---------- */
+const BAGIS_BIRIM = { mama: "kg mama", kap: "adet kap", para: "TL" };
+const BAGIS_DURUM = { bekliyor: "Bekliyor", teslim_alindi: "Teslim alındı", iptal: "İptal" };
+
+async function bagislariYukle() {
+  try {
+    const liste = await yetkiliApi("/api/panel/bagislar");
+    $("bagis-liste").innerHTML = liste.length ? liste.map((b) => `
+      <tr>
+        <td>${esc(new Date(b.tarih + "Z").toLocaleDateString("tr-TR"))}</td>
+        <td>${esc(b.ad)}</td>
+        <td>${esc(b.iletisim)}</td>
+        <td><b>${b.miktar}</b> ${BAGIS_BIRIM[b.tur] || esc(b.tur)}</td>
+        <td>${esc(b.bolge || "En çok ihtiyaç olan")}</td>
+        <td>${esc(b.notu || "")}</td>
+        <td>${BAGIS_DURUM[b.durum] || esc(b.durum)}</td>
+        <td>${b.durum === "bekliyor" ? `
+          <button class="btn kucuk" type="button" data-bagis="${b.id}" data-durum="teslim_alindi">Teslim alındı</button>
+          <button class="btn kucuk ikincil" type="button" data-bagis="${b.id}" data-durum="iptal">İptal</button>` : ""}</td>
+      </tr>`).join("") : `<tr><td colspan="8" class="bos-durum">Henüz bağış sözü yok.</td></tr>`;
+  } catch (e) {
+    $("bagis-mesaj").textContent = e.message;
+    $("bagis-mesaj").className = "mesaj hata";
+  }
+}
+
+$("bagis-liste").addEventListener("click", async (olay) => {
+  const buton = olay.target.closest("button[data-bagis]");
+  if (!buton) return;
+  buton.disabled = true;
+  try {
+    await yetkiliApi(`/api/panel/bagislar/${buton.dataset.bagis}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ durum: buton.dataset.durum }),
+    });
+    bagislariYukle();
+  } catch (e) {
+    $("bagis-mesaj").textContent = e.message;
+    $("bagis-mesaj").className = "mesaj hata";
+    buton.disabled = false;
+  }
+});

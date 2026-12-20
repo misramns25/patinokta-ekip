@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PatiKap – Bağış yap</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="/static/css/stil.css?v=49">
+  <link rel="stylesheet" href="/static/css/bagis.css?v=49">
+</head>
+<body>
+  <header class="ust">
+    <h1><a href="/" style="color:inherit;text-decoration:none">🐾 PatiKap</a> – Bağış</h1>
+    <div>
+      <a href="/harita">Harita</a>
+      <a href="/gonullu">Gönüllü girişi</a>
+    </div>
+  </header>
+
+  <main class="bagis-ic">
+    <section class="bagis-ust">
+      <h2>Bir kap mama, bir sokak dostu 💛</h2>
+      <p>Bağışın pilot bölgelerdeki kaplara mama, yeni kap veya bakım olarak döner. Ne vereceğini yaz, belediye ekibi teslimat için seninle iletişime geçsin.</p>
+      <div class="bagis-sayilar" aria-label="Teslim alınan bağışlar">
+        <div><strong id="o-mama">–</strong><span>kg mama</span></div>
+        <div><strong id="o-kap">–</strong><span>yeni kap</span></div>
+        <div><strong id="o-para">–</strong><span>TL destek</span></div>
+        <div><strong id="o-kisi">–</strong><span>bağışçı</span></div>
+      </div>
+    </section>
+
+    <section class="kart">
+      <h2>Ne bağışlamak istersin?</h2>
+      <div class="tur-secim" role="radiogroup" aria-label="Bağış türü">
+        <label class="tur-kart"><input type="radio" name="tur" value="mama" checked>
+          <span class="tur-simge">🥣</span><b>Mama</b><small>Kuru kedi/köpek maması, kg olarak</small></label>
+        <label class="tur-kart"><input type="radio" name="tur" value="kap">
+          <span class="tur-simge">🐾</span><b>Kap</b><small>QR etiketli yeni mama/su kabı, adet</small></label>
+        <label class="tur-kart"><input type="radio" name="tur" value="para">
+          <span class="tur-simge">💛</span><b>Destek</b><small>Kap bakımı ve mama alımı için, TL</small></label>
+      </div>
+
+      <form id="bagis-form" novalidate>
+        <div class="iki">
+          <div>
+            <label for="miktar">Miktar (<span id="birim">kg</span>)</label>
+            <input id="miktar" type="number" min="1" max="100000" step="1" value="5" required>
+          </div>
+          <div>
+            <label for="bolge">Hangi bölgeye gitsin?</label>
+            <select id="bolge"><option value="">En çok ihtiyaç olan bölge</option></select>
+          </div>
+        </div>
+        <div class="iki">
+          <div>
+            <label for="ad">Adın</label>
+            <input id="ad" type="text" maxlength="100" autocomplete="name" required>
+          </div>
+          <div>
+            <label for="iletisim">E-posta veya telefon</label>
+            <input id="iletisim" type="text" maxlength="150" autocomplete="email" required>
+          </div>
+        </div>
+        <label for="notu">Not <small class="bos-durum">(isteğe bağlı)</small></label>
+        <textarea id="notu" maxlength="300" rows="2" placeholder="Ör. Mamayı hafta sonu Hasanağa Bahçesi'ne getirebilirim"></textarea>
+        <button class="btn" type="submit" id="gonder">Bağış sözü bırak</button>
+        <p id="mesaj" class="mesaj" role="status"></p>
+      </form>
+      <p class="bilgi">Site üzerinden ödeme alınmaz. İletişim bilgin yalnızca belediye ekibine görünür ve sadece bu bağış için kullanılır. Para desteği belediyenin resmi hesabı üzerinden, ekip seninle görüştükten sonra alınır.</p>
+    </section>
+  </main>
+
+  <script src="/static/js/ortak.js?v=49"></script>
+  <script src="/static/js/bagis.js?v=49"></script>
+</body>
+</html>

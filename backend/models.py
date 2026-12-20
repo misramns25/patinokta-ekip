@@ -76,3 +76,19 @@ class Foto(Base):
     bildirim_id: Mapped[int] = mapped_column(ForeignKey("bildirim.id"), unique=True)
     icerik: Mapped[bytes] = mapped_column(LargeBinary)
     tarih: Mapped[datetime] = mapped_column(DateTime, default=simdi_utc)
+
+
+class Bagis(Base):
+    """PK-49: Bağış sözü. Site para almaz; bağışçı sözünü bırakır, belediye teslim alınca işaretler."""
+    __tablename__ = "bagis"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ad: Mapped[str] = mapped_column(String(100))
+    iletisim: Mapped[str] = mapped_column(String(150))            # e-posta veya telefon
+    tur: Mapped[str] = mapped_column(String(10))                  # mama | kap | para
+    miktar: Mapped[int] = mapped_column(Integer)                  # kg | adet | TL
+    lokasyon_id: Mapped[int | None] = mapped_column(ForeignKey("lokasyon.id"), nullable=True)
+    notu: Mapped[str | None] = mapped_column(String(300))
+    durum: Mapped[str] = mapped_column(String(15), default="bekliyor")  # bekliyor | teslim_alindi | iptal
+    tarih: Mapped[datetime] = mapped_column(DateTime, default=simdi_utc)
+    cihaz_izi: Mapped[str] = mapped_column(String(64))
