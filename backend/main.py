@@ -16,11 +16,66 @@ async def omur(_app):
     yield
 
 
+API_ACIKLAMA = """
+QR kodlu sokak hayvanı **mama ve su kabı** takip sistemi. Sitedeki bütün sayfalar
+(QR sayfası, harita, gönüllü sayfası, belediye paneli) veriyi bu API'den alır.
+
+## Kim neyi kullanabilir?
+
+| Grup | Kim kullanır | Giriş gerekir mi? |
+|---|---|---|
+| **herkese açık** | QR'ı okutan herkes, harita | Hayır |
+| **giriş** | Gönüllüler (kayıt, giriş, kendi geçmişi) | Kayıt ve giriş hariç evet |
+| **belediye paneli** | Yalnızca belediye personeli | Evet, belediye hesabı |
+| **fotoğraf** | Yükleme herkese açık, görüntüleme yalnızca belediye | Görüntülemede evet |
+
+## Giriş nasıl yapılır?
+
+1. `POST /api/auth/giris` ile e-posta ve şifre gönder; yanıtta `access_token` gelir.
+2. Sonraki isteklerde başlığa ekle: `Authorization: Bearer <access_token>` (8 saat geçerli).
+3. Bu sayfada denemek için sağ üstteki **Authorize** düğmesine token'ı yapıştır.
+
+## Bildirim örneği
+
+```
+POST /api/kap/HB-003/bildirim
+{"tur": "bos", "icerik": "su"}
+```
+
+- `tur`: `dolu`, `bos`, `dolduruldu`, `kirik`, `kirli`
+- `icerik`: `mama` veya `su`. Mama+su kabında doluluk bildirimlerinde zorunlu, kırık/kirli için gönderilmez.
+
+## Kurallar ve hata kodları
+
+| Kod | Anlamı |
+|---|---|
+| 201 | Bildirim kaydedildi |
+| 400 / 422 | Eksik ya da hatalı bilgi (örneğin mama+su kabında `icerik` seçilmemiş) |
+| 401 | Giriş yapılmamış ya da token süresi dolmuş |
+| 403 | Bu işlem için yetki yok (örneğin gönüllü panel verisini istedi) |
+| 404 | Kap bulunamadı |
+| 429 | Aynı kişi aynı kabın aynı içeriği için 10 dakika içinde tekrar bildirdi |
+
+Eskime kuralı: 24 saatten eski "dolu" bilgisi "bilinmiyor" sayılır; 48 saattir bildirim
+gelmeyen kap "kritik" olur.
+"""
+
+ETIKETLER = [
+    {"name": "herkese açık", "description": "Giriş gerekmez. QR sayfası ve harita bu uçları kullanır."},
+    {"name": "giriş", "description": "Gönüllü kaydı ve giriş. Girişte dönen token diğer isteklerde kullanılır."},
+    {"name": "belediye paneli", "description": "Yalnızca belediye hesabıyla. Rapor, bölge istatistikleri, arızalar, kap ekleme/kaldırma."},
+    {"name": "fotoğraf", "description": "Kırık/kirli bildirimine fotoğraf ekleme ve belediyenin görüntülemesi."},
+    {"name": "sistem", "description": "Sunucunun ayakta olup olmadığını kontrol eder."},
+]
+
 app = FastAPI(
     lifespan=omur,
     title="PatiKap API",
-    description="QR kodlu sokak hayvanı mama ve su kabı takip sistemi",
-    version="0.2.0",
+    description=API_ACIKLAMA,
+    version="1.0.0",
+    openapi_tags=ETIKETLER,
+    docs_url="/docs",
+    redoc_url="/api-belgesi",
 )
 
 app.include_router(kap.router)
@@ -58,6 +113,6 @@ def kap_sayfasi(kod: str):
     return FileResponse(FRONTEND / "kap.html")
 
 
-@app.get("/saglik", tags=["sistem"])
+@app.get("/saglik", tags=["sistem"], summary="Sunucu çalışıyor mu?")
 def saglik():
     return {"durum": "calisiyor"}

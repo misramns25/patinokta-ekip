@@ -189,6 +189,10 @@ Kabın anlık durumu ayrı bir sütunda tutulmaz; `backend/durum.py` bildirimler
 
 ## 6. API Uç Noktaları
 
+Canlı ve denenebilir belge: **https://patikap.onrender.com/docs** (Swagger; kim neyi kullanır, giriş nasıl yapılır, hata kodları orada da yazılı). Okumaya uygun sürüm: `/api-belgesi`.
+
+**Giriş gerektiren uçlar:** önce `POST /api/auth/giris` ile token alınır, sonra her isteğe `Authorization: Bearer <token>` başlığı eklenir.
+
 | Metot | Adres | Yetki | İşlev |
 |---|---|---|---|
 | GET | `/api/kap/{kod}` | Herkes | Kap bilgisi, doluluk, son doldurulma, açık arızalar |

@@ -46,7 +46,7 @@ def kucult(ham: bytes) -> bytes:
     return cikti.getvalue()
 
 
-@router.post("/kap/{kod}/bildirim/{bildirim_id}/foto", status_code=201)
+@router.post("/kap/{kod}/bildirim/{bildirim_id}/foto", status_code=201, summary="Kırık/kirli bildirimine fotoğraf ekle")
 async def foto_ekle(
     kod: str,
     bildirim_id: int,
@@ -84,6 +84,7 @@ async def foto_ekle(
     response_class=Response,
     responses={200: {"content": {"image/jpeg": {}}}},
     dependencies=[Depends(belediye_gerekli)],
+    summary="Arıza fotoğrafını görüntüle (yalnızca belediye)",
 )
 def foto_getir(bildirim_id: int, db: Session = Depends(get_db)):
     foto = db.scalar(select(Foto).where(Foto.bildirim_id == bildirim_id))

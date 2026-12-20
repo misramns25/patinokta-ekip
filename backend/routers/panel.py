@@ -15,7 +15,7 @@ from schemas import ArizaKaydi, BolgeRaporu, KapEkle, KapOzet, Rapor
 router = APIRouter(prefix="/api", tags=["belediye paneli"], dependencies=[Depends(belediye_gerekli)])
 
 
-@router.get("/panel/rapor", response_model=Rapor)
+@router.get("/panel/rapor", response_model=Rapor, summary="Genel durum sayıları")
 def rapor(db: Session = Depends(get_db)):
     kaplar = db.scalars(select(Kap).where(Kap.aktif.is_(True))).all()
     sayac = {"dolu": 0, "bos": 0, "bilinmiyor": 0}
@@ -32,7 +32,7 @@ def rapor(db: Session = Depends(get_db)):
                  mama_bos=mama_bos, su_bos=su_bos, **sayac)
 
 
-@router.get("/panel/bolgeler", response_model=list[BolgeRaporu])
+@router.get("/panel/bolgeler", response_model=list[BolgeRaporu], summary="Bölge bölge istatistikler")
 def bolge_raporu(db: Session = Depends(get_db)):
     """PK-36: Her bölgenin anlık durumu ve son 7 günlük hareketi (yalnızca belediye)."""
     yedi_gun_once = simdi_utc() - timedelta(days=7)
@@ -60,7 +60,7 @@ def bolge_raporu(db: Session = Depends(get_db)):
     return sonuc
 
 
-@router.get("/panel/arizalar", response_model=list[ArizaKaydi])
+@router.get("/panel/arizalar", response_model=list[ArizaKaydi], summary="Açık kırık/kirli bildirimleri")
 def arizalar(db: Session = Depends(get_db)):
     """Açık kırık/kirli bildirimleri. Aynı kap ve tür için 2+ farklı cihazdan
     bildirim geldiyse öncelikli sayılır ve listenin başına gelir."""
@@ -85,7 +85,7 @@ def arizalar(db: Session = Depends(get_db)):
     return sonuc
 
 
-@router.patch("/bildirim/{bildirim_id}/coz")
+@router.patch("/bildirim/{bildirim_id}/coz", summary="Arızayı çözüldü olarak kapat")
 def ariza_coz(bildirim_id: int, db: Session = Depends(get_db)):
     """Arızayı kapatır. Aynı kaptaki aynı türden diğer açık bildirimler de kapanır."""
     b = db.get(Bildirim, bildirim_id)
@@ -100,7 +100,7 @@ def ariza_coz(bildirim_id: int, db: Session = Depends(get_db)):
     return {"mesaj": f"{b.kap.kod} için {len(acik)} {b.tur} bildirimi çözüldü olarak kapatıldı"}
 
 
-@router.post("/kap", response_model=KapOzet, status_code=201)
+@router.post("/kap", response_model=KapOzet, status_code=201, summary="Yeni kap ekle")
 def kap_ekle(veri: KapEkle, db: Session = Depends(get_db), _: Kullanici = Depends(belediye_gerekli)):
     lokasyon = db.get(Lokasyon, veri.lokasyon_id)
     if lokasyon is None:
@@ -122,7 +122,7 @@ def kap_ekle(veri: KapEkle, db: Session = Depends(get_db), _: Kullanici = Depend
     return kap_ozet(db, kap)
 
 
-@router.patch("/kap/{kod}/pasif")
+@router.patch("/kap/{kod}/pasif", summary="Kabı kaldır (pasifleştir)")
 def kap_pasiflestir(kod: str, db: Session = Depends(get_db)):
     """PK-29: Kabı kaldırır (pasif yapar). Geçmiş bildirimler silinmez, kap harita ve listeden çıkar."""
     kap = db.scalar(select(Kap).where(Kap.kod == kod.upper(), Kap.aktif.is_(True)))

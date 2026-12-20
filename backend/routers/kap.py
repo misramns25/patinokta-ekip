@@ -53,19 +53,19 @@ def kap_ozet(db: Session, kap: Kap) -> KapOzet:
     )
 
 
-@router.get("/lokasyonlar", response_model=list[LokasyonYanit])
+@router.get("/lokasyonlar", response_model=list[LokasyonYanit], summary="Pilot bölgeleri listele")
 def lokasyonlar(db: Session = Depends(get_db)):
     return db.scalars(select(Lokasyon).order_by(Lokasyon.id)).all()
 
 
-@router.get("/kaplar", response_model=list[KapOzet])
+@router.get("/kaplar", response_model=list[KapOzet], summary="Tüm kapları durumlarıyla listele (harita)")
 def kaplar(db: Session = Depends(get_db)):
     """Harita ve panel için tüm aktif kaplar ve durumları."""
     tum = db.scalars(select(Kap).where(Kap.aktif.is_(True)).order_by(Kap.kod)).all()
     return [kap_ozet(db, k) for k in tum]
 
 
-@router.get("/kap/{kod}", response_model=KapYanit)
+@router.get("/kap/{kod}", response_model=KapYanit, summary="Bir kabın bilgisi ve mama/su durumu (QR sayfası)")
 def kap_getir(kod: str, db: Session = Depends(get_db)):
     kap = kap_bul(db, kod)
     d = kap_durumu(db, kap)
@@ -83,7 +83,7 @@ def kap_getir(kod: str, db: Session = Depends(get_db)):
     )
 
 
-@router.get("/kap/{kod}/qr", response_class=Response, responses={200: {"content": {"image/png": {}}}})
+@router.get("/kap/{kod}/qr", response_class=Response, responses={200: {"content": {"image/png": {}}}}, summary="Kabın QR etiketini PNG olarak indir")
 def kap_qr(kod: str, db: Session = Depends(get_db)):
     kap = kap_bul(db, kod)
     return Response(
@@ -93,7 +93,7 @@ def kap_qr(kod: str, db: Session = Depends(get_db)):
     )
 
 
-@router.post("/kap/{kod}/bildirim", response_model=BildirimYanit, status_code=201)
+@router.post("/kap/{kod}/bildirim", response_model=BildirimYanit, status_code=201, summary="Kabın durumunu bildir (dolu, boş, doldurdum, kırık, kirli)")
 def bildirim_yap(
     kod: str,
     veri: BildirimIstek,

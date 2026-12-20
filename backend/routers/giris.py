@@ -12,7 +12,7 @@ from schemas import BenimBildirimim, GirisIstek, GirisYanit, KayitIstek, Kullani
 router = APIRouter(prefix="/api/auth", tags=["giriş"])
 
 
-@router.post("/kayit", response_model=GirisYanit, status_code=201)
+@router.post("/kayit", response_model=GirisYanit, status_code=201, summary="Gönüllü olarak kayıt ol")
 def kayit(veri: KayitIstek, db: Session = Depends(get_db)):
     email = veri.email.lower()
     if db.scalar(select(Kullanici.id).where(Kullanici.email == email)):
@@ -24,7 +24,7 @@ def kayit(veri: KayitIstek, db: Session = Depends(get_db)):
     return GirisYanit(access_token=token_uret(kullanici), ad=kullanici.ad, rol=kullanici.rol)
 
 
-@router.post("/giris", response_model=GirisYanit)
+@router.post("/giris", response_model=GirisYanit, summary="Giriş yap, anahtar (token) al")
 def giris(veri: GirisIstek, db: Session = Depends(get_db)):
     kullanici = db.scalar(select(Kullanici).where(Kullanici.email == veri.email.lower()))
     if kullanici is None or not sifre_dogrula(veri.sifre, kullanici.sifre_hash):
@@ -33,13 +33,13 @@ def giris(veri: GirisIstek, db: Session = Depends(get_db)):
 
 
 # ---------- PK-26: Giriş yapmış kullanıcının bilgileri ve geçmişi ----------
-@router.get("/ben", response_model=KullaniciBilgi)
+@router.get("/ben", response_model=KullaniciBilgi, summary="Giriş yapan kişinin bilgisi")
 def ben(kullanici: Kullanici = Depends(mevcut_kullanici), db: Session = Depends(get_db)):
     sayi = db.scalar(select(func.count(Bildirim.id)).where(Bildirim.kullanici_id == kullanici.id))
     return KullaniciBilgi(ad=kullanici.ad, email=kullanici.email, rol=kullanici.rol, bildirim_sayisi=sayi)
 
 
-@router.get("/ben/bildirimler", response_model=list[BenimBildirimim])
+@router.get("/ben/bildirimler", response_model=list[BenimBildirimim], summary="Gönüllünün kendi bildirim geçmişi")
 def benim_bildirimlerim(kullanici: Kullanici = Depends(mevcut_kullanici), db: Session = Depends(get_db)):
     kayitlar = db.scalars(
         select(Bildirim)
