@@ -299,6 +299,7 @@ class VeterinerKaydi(BaseModel):
     yirmi_dort_saat: bool
     aktif: bool
     su_an_acik: bool
+    basvuru: bool = False   # PK-57: kendi başvurdu, henüz onaylanmadı
 
 
 class YardimIstek(BaseModel):
@@ -346,3 +347,16 @@ class BagisTahmini(BaseModel):
 # PK-56: Kabın kimin için olduğu (kedi / köpek / ortak)
 class HayvanIstek(BaseModel):
     hayvan: Hayvan
+
+
+# PK-57: Gönüllü veteriner başvurusu (belediye onaylayınca listede görünür)
+class VeterinerBasvuru(BaseModel):
+    ad: str = Field(min_length=2, max_length=100)
+    klinik: str | None = Field(default=None, max_length=120)
+    telefon: str = Field(max_length=25, pattern=r"^[0-9 +()\-]{7,25}$")
+    lokasyon_id: int | None = None
+    adres: str | None = Field(default=None, max_length=200)
+    acilis: str = Field(default="09:00", pattern=SAAT_DESENI)
+    kapanis: str = Field(default="18:00", pattern=SAAT_DESENI)
+    yirmi_dort_saat: bool = False
+    izin: bool = Field(description="Telefonun giriş yapmış gönüllülerle paylaşılmasına izin")

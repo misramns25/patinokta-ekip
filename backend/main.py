@@ -127,6 +127,12 @@ def veteriner_sayfasi():
     return FileResponse(FRONTEND / "veteriner.html")
 
 
+@app.get("/veteriner-ol", include_in_schema=False)
+def veteriner_ol_sayfasi():
+    """PK-57: Gönüllü veterinerlerin başvuru sayfası."""
+    return FileResponse(FRONTEND / "veteriner-ol.html")
+
+
 @app.get("/gonullu", include_in_schema=False)
 def gonullu_sayfasi():
     """PK-28: Gönüllü kayıt/giriş ve bildirim geçmişi."""

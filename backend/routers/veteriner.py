@@ -19,7 +19,7 @@ from auth import belediye_gerekli, istege_bagli_kullanici, mevcut_kullanici
 from database import get_db
 from models import Kullanici, Lokasyon, Veteriner, YardimCagrisi, simdi_utc
 from routers.kap import cihaz_izi
-from schemas import UstlenIstek, VeterinerIstek, VeterinerKaydi, YardimIstek, YardimKaydi
+from schemas import UstlenIstek, VeterinerBasvuru, VeterinerIstek, VeterinerKaydi, YardimIstek, YardimKaydi
 
 router = APIRouter(prefix="/api", tags=["veteriner ve yardım"])
 
@@ -53,7 +53,7 @@ def _vet_kaydi(db: Session, vet: Veteriner, telefon_goster: bool) -> VeterinerKa
     return VeterinerKaydi(id=vet.id, ad=vet.ad, klinik=vet.klinik, telefon=vet.telefon if telefon_goster else None,
                           bolge=bolge, lokasyon_id=vet.lokasyon_id, adres=vet.adres, acilis=vet.acilis,
                           kapanis=vet.kapanis, yirmi_dort_saat=vet.yirmi_dort_saat, aktif=vet.aktif,
-                          su_an_acik=su_an_acik(vet))
+                          su_an_acik=su_an_acik(vet), basvuru=bool(vet.basvuru_tarihi) and not vet.aktif)
 
 
 @router.get("/veterinerler", response_model=list[VeterinerKaydi], summary="Gönüllü veterinerler (açık olanlar üstte)")
@@ -64,6 +64,22 @@ def veterinerler(yalniz_acik: bool = Query(False, description="Yalnızca şu an 
     if yalniz_acik:
         liste = [v for v in liste if v.su_an_acik]
     return sorted(liste, key=lambda v: not v.su_an_acik)
+
+
+@router.post("/veteriner-basvuru", status_code=201, summary="Gönüllü veteriner olarak başvur")
+def veteriner_basvuru(istek: VeterinerBasvuru, request: Request, db: Session = Depends(get_db)):
+    """PK-57: Veteriner kendini başvurur; kayıt belediye onaylayana kadar listede görünmez (aktif=False)."""
+    if not istek.izin:
+        raise HTTPException(status_code=400, detail="Telefonunun gönüllülerle paylaşılmasına izin vermen gerekiyor")
+    _lokasyon_kontrol(db, istek.lokasyon_id)
+    son_saat = db.scalar(select(func.count(Veteriner.id)).where(Veteriner.basvuru_izi == cihaz_izi(request),
+                                                                Veteriner.basvuru_tarihi > simdi_utc() - timedelta(hours=1)))
+    if son_saat >= SAATLIK_CAGRI_SINIRI:
+        raise HTTPException(status_code=429, detail="Kısa sürede çok fazla başvuru yapıldı, lütfen daha sonra deneyin")
+    veri = istek.model_dump(exclude={"izin"})
+    db.add(Veteriner(**veri, aktif=False, basvuru_izi=cihaz_izi(request), basvuru_tarihi=simdi_utc()))
+    db.commit()
+    return {"mesaj": "Teşekkürler! Başvurun belediyeye iletildi; onaylanınca gönüllü veteriner listesinde görüneceksin."}
 
 
 # ---------- Belediye: veteriner yönetimi ----------

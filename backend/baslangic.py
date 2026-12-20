@@ -52,6 +52,12 @@ def sutunlari_guncelle() -> None:
         with engine.begin() as baglanti:
             baglanti.execute(text("ALTER TABLE kap ADD COLUMN hayvan VARCHAR(6) NOT NULL DEFAULT 'ortak'"))
         log.info("kap.hayvan sütunu eklendi")
+    vet_sutunlari = {s["name"] for s in inspect(engine).get_columns("veteriner")}
+    if "basvuru_tarihi" not in vet_sutunlari:   # PK-57
+        with engine.begin() as baglanti:
+            baglanti.execute(text("ALTER TABLE veteriner ADD COLUMN basvuru_tarihi TIMESTAMP"))
+            baglanti.execute(text("ALTER TABLE veteriner ADD COLUMN basvuru_izi VARCHAR(64)"))
+        log.info("veteriner başvuru sütunları eklendi")
 
 
 def hazirla() -> None:

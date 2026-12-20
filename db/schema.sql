@@ -90,7 +90,9 @@ CREATE TABLE veteriner (
     acilis           VARCHAR(5)  NOT NULL DEFAULT '09:00',   -- SS:DD, Türkiye saati
     kapanis          VARCHAR(5)  NOT NULL DEFAULT '18:00',   -- gece yarısını geçebilir
     yirmi_dort_saat  BOOLEAN     NOT NULL DEFAULT FALSE,
-    aktif            BOOLEAN     NOT NULL DEFAULT TRUE
+    aktif            BOOLEAN     NOT NULL DEFAULT TRUE,
+    basvuru_tarihi   TIMESTAMP,                              -- PK-57: kendi başvurusu (onaylanana kadar aktif=FALSE)
+    basvuru_izi      VARCHAR(64)
 );
 
 -- PK-52: Hasta/yaralı hayvan için yardım çağrısı

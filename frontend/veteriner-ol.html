@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PatiKap – Gönüllü veterinerler</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="/static/css/stil.css?v=57">
+  <link rel="stylesheet" href="/static/css/bagis.css?v=57">
+  <link rel="stylesheet" href="/static/css/veteriner.css?v=57">
+</head>
+<body>
+  <header class="ust">
+    <h1><a href="/" style="color:inherit;text-decoration:none">🐾 PatiKap</a> – Veterinerler</h1>
+    <div><a href="/veteriner">Yardım çağrıları</a></div>
+  </header>
+
+  <main class="bagis-ic">
+    <section class="bagis-ust vet-ust">
+      <h2>Gönüllü veteriner ol 🩺</h2>
+      <p>Hasta ya da yaralı bir sokak hayvanını bulan gönüllüler, o an açık olan gönüllü veterinerleri listede görür ve arar. Çalışma saatlerini yaz; listede yalnızca açık olduğun saatlerde "Şu an açık" görünürsün.</p>
+      <p class="acil-not">Başvurun belediye onaylayınca listede görünür. Telefonun yalnızca giriş yapmış gönüllülere gösterilir, herkese açık değildir.</p>
+    </section>
+
+    <section class="kart">
+      <h2>Başvuru</h2>
+      <form id="vet-form" novalidate>
+        <div class="iki">
+          <div><label for="ad">Ad Soyad</label><input id="ad" maxlength="100" autocomplete="name" required></div>
+          <div><label for="telefon">Telefon</label><input id="telefon" type="tel" maxlength="25" autocomplete="tel" required></div>
+        </div>
+        <div class="iki">
+          <div><label for="klinik">Klinik <small class="bos-durum">(isteğe bağlı)</small></label><input id="klinik" maxlength="120"></div>
+          <div><label for="bolge">Bölge</label><select id="bolge"><option value="">Seç</option></select></div>
+        </div>
+        <label for="adres">Adres <small class="bos-durum">(isteğe bağlı)</small></label>
+        <input id="adres" maxlength="200">
+        <div class="iki">
+          <div><label for="acilis">Açılış</label><input id="acilis" type="time" value="09:00"></div>
+          <div><label for="kapanis">Kapanış <small class="bos-durum">(gece yarısını geçebilir)</small></label><input id="kapanis" type="time" value="18:00"></div>
+        </div>
+        <label class="hap tek"><input type="checkbox" id="yirmi-dort"> 7/24 ulaşılabilirim</label>
+        <label class="hap tek izin"><input type="checkbox" id="izin"> Telefonumun giriş yapmış PatiKap gönüllüleriyle paylaşılmasına izin veriyorum</label>
+        <button class="btn" type="submit" id="gonder">Başvur</button>
+        <p id="mesaj" class="mesaj" role="status"></p>
+      </form>
+    </section>
+  </main>
+
+  <script src="/static/js/ortak.js?v=57"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    apiGetir("/api/lokasyonlar").then((liste) => {
+      $("bolge").insertAdjacentHTML("beforeend", liste.map((b) => `<option value="${b.id}">${esc(b.ad)}</option>`).join(""));
+    }).catch(() => {});
+    $("vet-form").addEventListener("submit", async (olay) => {
+      olay.preventDefault();
+      const yaz = (m, t) => { $("mesaj").textContent = m; $("mesaj").className = `mesaj ${t}`; };
+      if ($("ad").value.trim().length < 2 || $("telefon").value.trim().length < 7) return yaz("Adını ve telefonunu yaz.", "hata");
+      if (!$("izin").checked) return yaz("Telefonunun gönüllülerle paylaşılmasına izin vermen gerekiyor.", "hata");
+      $("gonder").disabled = true;
+      try {
+        const v = await apiGetir("/api/veteriner-basvuru", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ad: $("ad").value.trim(), telefon: $("telefon").value.trim(), klinik: $("klinik").value.trim() || null,
+            lokasyon_id: $("bolge").value ? Number($("bolge").value) : null, adres: $("adres").value.trim() || null,
+            acilis: $("acilis").value || "09:00", kapanis: $("kapanis").value || "18:00",
+            yirmi_dort_saat: $("yirmi-dort").checked, izin: true,
+          }),
+        });
+        yaz(`😻 ${v.mesaj}`, "tamam");
+        $("vet-form").reset();
+      } catch (e) {
+        yaz(e.message, "hata");
+      } finally {
+        $("gonder").disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

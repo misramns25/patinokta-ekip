@@ -64,3 +64,10 @@ a.btn { display: inline-block; text-decoration: none; }
 /* PK-49: bağış bağlantıları */
 .bagis-btn { background: #F6EFE4; color: #3A2417; }
 .ust-baglantilar .bagis-bag { background: #F08A24; color: #fff; padding: 3px 10px; border-radius: 999px; }
+
+/* PK-57: veterinere ulaş şeridi */
+.vet-serit { max-width: 788px; margin: 22px auto 0; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  background: #FFF4E5; border: 1px solid #F3D9B5; border-radius: 18px; }
+.vet-serit h2 { margin: 0 0 4px; font-size: 18px; }
+.vet-serit p { margin: 0; color: var(--soluk); }
+.vet-btn { background: #8A5A35; color: #fff; }

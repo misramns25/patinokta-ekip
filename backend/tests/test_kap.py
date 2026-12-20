@@ -738,3 +738,17 @@ def test_kap_hayvan_varsayilan_ve_degistirme():
     assert istemci().patch(f"/api/kap/{kod}/hayvan", json={"hayvan": "kus"}, headers=b).status_code == 422
     assert istemci().patch(f"/api/kap/{kod}/hayvan", json={"hayvan": "kedi"}, headers=gonullu_basligi()).status_code == 403
     assert istemci().get("/api/kap/HB-001").json()["hayvan"] in ("kedi", "kopek", "ortak")
+
+
+# ---------- PK-57: Veteriner başvurusu ----------
+def test_veteriner_basvurusu_onaylanana_kadar_gorunmez():
+    basvuru = {"ad": "Gülten Mansuroğlu", "telefon": "0 555 222 22 22", "lokasyon_id": 1, "yirmi_dort_saat": True}
+    assert istemci().post("/api/veteriner-basvuru", json={**basvuru, "izin": False}).status_code == 400
+    assert istemci().post("/api/veteriner-basvuru", json={**basvuru, "izin": True}).status_code == 201
+    assert istemci().get("/api/veterinerler").json() == []
+    b = belediye_basligi()
+    kayit = istemci().get("/api/panel/veterinerler", headers=b).json()[0]
+    assert kayit["basvuru"] and not kayit["aktif"]
+    onay = {k: kayit[k] for k in ("ad", "klinik", "telefon", "lokasyon_id", "adres", "acilis", "kapanis", "yirmi_dort_saat")}
+    assert istemci().put(f"/api/panel/veterinerler/{kayit['id']}", json={**onay, "aktif": True}, headers=b).json()["basvuru"] is False
+    assert istemci().get("/api/veterinerler").json()[0]["ad"] == "Gülten Mansuroğlu"

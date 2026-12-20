@@ -413,8 +413,8 @@ async function veterinerleriYukle() {
         <td>${esc(v.telefon || "–")}</td>
         <td>${esc(v.bolge || "–")}</td>
         <td>${v.yirmi_dort_saat ? "7/24" : `${v.acilis}–${v.kapanis}`}</td>
-        <td>${!v.aktif ? "Listede değil" : v.su_an_acik ? "🟢 Açık" : "Kapalı"}</td>
-        <td><button class="btn kucuk ikincil" type="button" data-vet-duzenle="${v.id}">Düzenle</button></td>
+        <td>${v.basvuru ? "🆕 Başvuru – onay bekliyor" : !v.aktif ? "Listede değil" : v.su_an_acik ? "🟢 Açık" : "Kapalı"}</td>
+        <td><button class="btn kucuk ${v.basvuru ? "" : "ikincil"}" type="button" data-vet-duzenle="${v.id}">${v.basvuru ? "İncele ve onayla" : "Düzenle"}</button></td>
       </tr>`).join("") : '<tr><td colspan="6" class="bos-durum">Henüz veteriner yok. Yukarıdan ekleyin.</td></tr>';
   } catch (e) {
     $("vet-mesaj").textContent = e.message;
@@ -433,7 +433,8 @@ function vetFormu(v = null) {
   $("vet-kapanis").value = v?.kapanis || "18:00";
   $("vet-724").checked = !!v?.yirmi_dort_saat;
   $("vet-aktif").checked = v ? v.aktif : true;
-  $("vet-kaydet").textContent = v ? "Değişiklikleri kaydet" : "Veteriner ekle";
+  $("vet-kaydet").textContent = v ? (v.basvuru ? "Onayla ve kaydet" : "Değişiklikleri kaydet") : "Veteriner ekle";
+  if (v && v.basvuru) $("vet-aktif").checked = true;
   $("vet-vazgec").classList.toggle("gizli", !v);
 }
 
