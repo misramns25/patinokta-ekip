@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from auth import istege_bagli_kullanici
 from database import get_db
-from durum import ARIZA_TURLERI, KAP_ICERIKLERI, kap_durumu
+from durum import ARIZA_TURLERI, DOLULUK_TURLERI, KAP_ICERIKLERI, kap_durumu
 from models import Bildirim, Kap, Kullanici, Lokasyon, simdi_utc
 from qr import etiket_png
 from schemas import AcikAriza, BildirimIstek, BildirimYanit, IcerikYanit, KapOzet, KapYanit, LokasyonYanit
@@ -17,6 +17,8 @@ from schemas import AcikAriza, BildirimIstek, BildirimYanit, IcerikYanit, KapOze
 router = APIRouter(prefix="/api", tags=["herkese açık"])
 
 SPAM_SURESI = timedelta(minutes=10)   # aynı cihaz aynı kaba 10 dk'da bir bildirim
+TEKRAR_SURESI = timedelta(minutes=30) # PK-43: aynı içerik için aynı durum 30 dk içinde tekrar kaydedilmez
+ONAY_ESIGI = 2                         # PK-43: 2 farklı kişinin bildirdiği arıza doğrulanmış sayılır, fazlası kaydedilmez
 
 
 def kap_bul(db: Session, kod: str) -> Kap:
@@ -132,6 +134,24 @@ def bildirim_yap(
     )
     if yakin_zamanda:
         raise HTTPException(status_code=429, detail="Bu kap için 10 dakika içinde tekrar bildirim yapamazsınız")
+
+    # PK-43: Aynı kap için aynı bildirimi tekrar tekrar kaydetme
+    if veri.tur in ARIZA_TURLERI:
+        acik_ayni = db.scalars(select(Bildirim).where(
+            Bildirim.kap_id == kap.id, Bildirim.tur == veri.tur, Bildirim.durum == "acik")).all()
+        if any(b.cihaz_izi == iz for b in acik_ayni):
+            raise HTTPException(status_code=409, detail="Bu arızayı zaten bildirdin; belediye ilgileniyor. Teşekkürler!")
+        if len({b.cihaz_izi for b in acik_ayni}) >= ONAY_ESIGI:
+            return BildirimYanit(mesaj="Bu arıza daha önce bildirildi ve doğrulandı, belediye ilgileniyor. Teşekkürler! 🐾",
+                                 bildirim_id=None, kaydedildi=False)
+    else:
+        son = db.scalar(select(Bildirim).where(
+            Bildirim.kap_id == kap.id, Bildirim.tur.in_(DOLULUK_TURLERI), Bildirim.icerik == icerik
+        ).order_by(Bildirim.tarih.desc()).limit(1))
+        if son is not None and son.tur == veri.tur and simdi_utc() - son.tarih < TEKRAR_SURESI:
+            ne = {"dolu": "dolu olduğu", "bos": "boş olduğu", "dolduruldu": "doldurulduğu"}[veri.tur]
+            return BildirimYanit(mesaj=f"Bu kabın {ne} birkaç dakika önce bildirildi; aynı bilgi tekrar kaydedilmedi. Teşekkürler! 🐾",
+                                 bildirim_id=None, kaydedildi=False)
 
     bildirim = Bildirim(
         kap_id=kap.id, tur=veri.tur, icerik=icerik, not_metni=veri.not_metni, cihaz_izi=iz,

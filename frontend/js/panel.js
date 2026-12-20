@@ -118,8 +118,8 @@ async function arizalariYukle() {
       <tr class="${a.oncelikli ? "oncelikli" : ""}">
         <td><b>${esc(a.kap_kod)}</b></td>
         <td>${esc(a.lokasyon)}<br><small>${esc(a.kap_aciklama)}</small></td>
-        <td>${ARIZA_ADI[a.tur] || esc(a.tur)}${!a.oncelikli && !a.foto_var ? `<br><small class="dogrulanmadi">Doğrulanmadı: tek kişi, fotoğrafsız</small>` : ""}</td>
-        <td>${esc(a.not_metni) || "–"}${a.foto_var ? `<br><button class="btn kucuk ikincil" data-foto="${a.id}">📷 Fotoğraf</button>` : ""}</td>
+        <td>${ARIZA_ADI[a.tur] || esc(a.tur)}<br><small>${a.bildiren_sayisi} kişi bildirdi</small>${!a.oncelikli && !a.foto_var ? `<br><small class="dogrulanmadi">Doğrulanmadı: tek kişi, fotoğrafsız</small>` : ""}</td>
+        <td>${esc(a.not_metni) || "–"}${a.foto_idler.length ? `<br><button class="btn kucuk ikincil" data-foto="${a.foto_idler[0]}">📷 Fotoğrafı gör</button>` : ""}</td>
         <td>${zamanMetni(a.tarih)}</td>
         <td><button class="btn kucuk" data-coz="${a.id}">Çözüldü</button></td>
       </tr>`).join("");
@@ -132,15 +132,20 @@ async function arizalariYukle() {
 
 // Fotoğraf yetki gerektirdiği için <img src> ile değil, token'la indirilip açılır (PK-25)
 async function fotoAc(id) {
+  // PK-43: Fotoğraf yeni sekmede değil sayfa içinde açılır (tarayıcı açılır pencereyi engellemesin)
   try {
     const yanit = await fetch(`/api/bildirim/${id}/foto`, yetkili());
     if (!yanit.ok) throw new Error();
-    window.open(URL.createObjectURL(await yanit.blob()), "_blank");
+    const adres = URL.createObjectURL(await yanit.blob());
+    $("foto-buyuk").src = adres;
+    $("foto-pencere").showModal();
   } catch {
     $("ariza-mesaj").textContent = "Fotoğraf açılamadı.";
     $("ariza-mesaj").className = "mesaj hata";
   }
 }
+$("foto-kapat").addEventListener("click", () => $("foto-pencere").close());
+$("foto-pencere").addEventListener("close", () => URL.revokeObjectURL($("foto-buyuk").src));
 
 async function arizaCoz(id, buton) {
   buton.disabled = true;

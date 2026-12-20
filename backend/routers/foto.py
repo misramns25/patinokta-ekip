@@ -66,6 +66,11 @@ async def foto_ekle(
         raise HTTPException(status_code=403, detail="Fotoğraf ekleme süresi doldu")
     if db.scalar(select(Foto.id).where(Foto.bildirim_id == bildirim.id)):
         raise HTTPException(status_code=409, detail="Bu bildirime zaten fotoğraf eklenmiş")
+    # PK-43: Aynı kabın aynı açık arızası için tek fotoğraf yeterli (panel kalabalık olmasın)
+    ayni_ariza = select(Bildirim.id).where(Bildirim.kap_id == kap.id, Bildirim.tur == bildirim.tur,
+                                           Bildirim.durum == "acik")
+    if db.scalar(select(Foto.id).where(Foto.bildirim_id.in_(ayni_ariza)).limit(1)):
+        raise HTTPException(status_code=409, detail="Bu arıza için zaten bir fotoğraf var; yenisine gerek yok, teşekkürler")
     if foto.content_type not in IZINLI_TURLER:
         raise HTTPException(status_code=400, detail="Yalnızca JPEG, PNG veya WebP yükleyebilirsiniz")
 

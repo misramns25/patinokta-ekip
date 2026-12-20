@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 os.environ["DATABASE_URL"] = "sqlite:///./test_patikap.db"
 
 import pytest  # noqa: E402
-from sqlalchemy import select  # noqa: E402
+from sqlalchemy import func, select, update  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from auth import sifre_hashle  # noqa: E402
@@ -484,7 +484,11 @@ def test_temizlik_yalnizca_belediye():
 def test_doldurma_istatistigi_bolge_ve_gun():
     bildir("HB-001", "dolduruldu", "1.1.1.1")          # mama kabı
     bildir("HB-002", "dolduruldu", "2.2.2.2")          # su kabı
-    bildir("HB-001", "dolduruldu", "3.3.3.3")
+    with SessionLocal() as db:                         # bugün, daha önce yapılmış ikinci doldurma
+        simdi = simdi_utc()
+        onceki = max(simdi - timedelta(minutes=40), simdi.replace(hour=0, minute=0, second=1, microsecond=0))
+        db.add(Bildirim(kap_id=1, tur="dolduruldu", icerik="mama", cihaz_izi="y", tarih=onceki))
+        db.commit()
     with SessionLocal() as db:                         # 20 gün önceki kayıt 14 günlük grafiğe girmez
         db.add(Bildirim(kap_id=1, tur="dolduruldu", icerik="mama", cihaz_izi="x", tarih=simdi_utc() - timedelta(days=20)))
         db.commit()
@@ -530,3 +534,45 @@ def test_sifirlama_tokeni_giris_yerine_kullanilamaz_ve_yetki_ister():
 def gonullu_basligi_tekrar() -> dict:
     r = istemci().post("/api/auth/giris", json={"email": "gonullu@test.com", "sifre": "gonullu-123"})
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+# ---------- PK-43: Aynı bildirim tekrar kaydedilmez, fotoğraf sınırı ----------
+def _bildirim_sayisi() -> int:
+    with SessionLocal() as db:
+        return db.scalar(select(func.count(Bildirim.id)))
+
+
+def test_ayni_doluluk_30_dakikada_tekrar_kaydedilmez():
+    assert bildir("HB-001", "bos", "1.1.1.1").json()["kaydedildi"] is True
+    r = bildir("HB-001", "bos", "2.2.2.2")               # başka kişi, aynı bilgi
+    assert r.status_code == 201 and r.json()["kaydedildi"] is False and r.json()["bildirim_id"] is None
+    assert bildir("HB-001", "dolduruldu", "3.3.3.3").json()["kaydedildi"] is True   # farklı durum kaydedilir
+    assert _bildirim_sayisi() == 2
+
+
+def test_ayni_ariza_ayni_kisiden_ve_dogrulandiktan_sonra_tekrar_kaydedilmez():
+    assert bildir("HB-001", "kirik", "1.1.1.1").status_code == 201
+    with SessionLocal() as db:                           # 10 dk spam süresini geç
+        db.execute(update(Bildirim).values(tarih=simdi_utc() - timedelta(minutes=20)))
+        db.commit()
+    assert bildir("HB-001", "kirik", "1.1.1.1").status_code == 409      # aynı kişi aynı arıza
+    assert bildir("HB-001", "kirik", "2.2.2.2").json()["kaydedildi"] is True   # ikinci kişi doğrular
+    assert bildir("HB-001", "kirik", "3.3.3.3").json()["kaydedildi"] is False  # fazlası kaydedilmez
+    assert _bildirim_sayisi() == 2
+    satirlar = istemci().get("/api/panel/arizalar", headers=belediye_basligi()).json()
+    assert len(satirlar) == 1 and satirlar[0]["bildiren_sayisi"] == 2 and satirlar[0]["oncelikli"]
+
+
+def test_ayni_arizaya_tek_fotograf():
+    import io
+    from PIL import Image
+    def png():
+        tampon = io.BytesIO(); Image.new("RGB", (40, 40), "brown").save(tampon, "PNG"); return tampon.getvalue()
+    b1 = bildir("HB-001", "kirik", "1.1.1.1").json()["bildirim_id"]
+    b2 = bildir("HB-001", "kirik", "2.2.2.2").json()["bildirim_id"]
+    r1 = istemci("1.1.1.1").post(f"/api/kap/HB-001/bildirim/{b1}/foto", files={"foto": ("a.png", png(), "image/png")})
+    r2 = istemci("2.2.2.2").post(f"/api/kap/HB-001/bildirim/{b2}/foto", files={"foto": ("b.png", png(), "image/png")})
+    assert r1.status_code == 201 and r2.status_code == 409
+    satir = istemci().get("/api/panel/arizalar", headers=belediye_basligi()).json()[0]
+    assert satir["foto_idler"] == [b1]
+    assert istemci().get(f"/api/bildirim/{b1}/foto", headers=belediye_basligi()).status_code == 200

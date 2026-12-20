@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from auth import belediye_gerekli, sifirlama_tokeni_uret
 from database import get_db
 from durum import ARIZA_TURLERI, kap_durumu
-from models import Bildirim, Kap, Kullanici, Lokasyon, simdi_utc
+from models import Bildirim, Foto, Kap, Kullanici, Lokasyon, simdi_utc
 from routers.kap import kap_ozet
 from schemas import ArizaKaydi, BolgeDoldurma, BolgeRaporu, DoldurmaIstatistigi, GunlukDoldurma, KapEkle, KapOzet, PersonelIstek, PersonelKaydi, Rapor, SifirlamaBaglantisi
 
@@ -62,24 +62,29 @@ def bolge_raporu(db: Session = Depends(get_db)):
 
 @router.get("/panel/arizalar", response_model=list[ArizaKaydi], summary="Açık kırık/kirli bildirimleri")
 def arizalar(db: Session = Depends(get_db)):
-    """Açık kırık/kirli bildirimleri. Aynı kap ve tür için 2+ farklı cihazdan
-    bildirim geldiyse öncelikli sayılır ve listenin başına gelir."""
+    """Açık kırık/kirli bildirimleri, aynı kap ve aynı arıza için TEK satır (PK-43).
+    2+ farklı kişi bildirdiyse ya da fotoğraf varsa öncelikli sayılır ve listenin başına gelir."""
     kayitlar = db.scalars(
         select(Bildirim)
         .where(Bildirim.tur.in_(ARIZA_TURLERI), Bildirim.durum == "acik")
         .order_by(Bildirim.tarih.desc())
     ).all()
-
-    sonuc = []
+    gruplar: dict[tuple[int, str], list[Bildirim]] = {}
     for b in kayitlar:
-        farkli_cihaz = db.scalar(
-            select(func.count(distinct(Bildirim.cihaz_izi))).where(
-                Bildirim.kap_id == b.kap_id, Bildirim.tur == b.tur, Bildirim.durum == "acik"
-            )
-        )
+        gruplar.setdefault((b.kap_id, b.tur), []).append(b)
+
+    fotolu = set(db.scalars(select(Foto.bildirim_id).where(Foto.bildirim_id.in_([b.id for b in kayitlar]))))
+    sonuc = []
+    for grup in gruplar.values():
+        en_yeni = grup[0]
+        notlar = [b.not_metni for b in grup if b.not_metni]
+        kisi = len({b.cihaz_izi for b in grup})
+        foto_idler = [b.id for b in grup if b.id in fotolu][:1]
         sonuc.append(ArizaKaydi(
-            id=b.id, kap_kod=b.kap.kod, kap_aciklama=b.kap.aciklama, lokasyon=b.kap.lokasyon.ad,
-            tur=b.tur, not_metni=b.not_metni, tarih=b.tarih, oncelikli=farkli_cihaz >= 2, foto_var=b.foto_yolu is not None,
+            id=en_yeni.id, kap_kod=en_yeni.kap.kod, kap_aciklama=en_yeni.kap.aciklama,
+            lokasyon=en_yeni.kap.lokasyon.ad, tur=en_yeni.tur,
+            not_metni=" · ".join(dict.fromkeys(notlar)) or None, tarih=en_yeni.tarih,
+            oncelikli=kisi >= 2, foto_var=bool(foto_idler), bildiren_sayisi=kisi, foto_idler=foto_idler,
         ))
     sonuc.sort(key=lambda a: not a.oncelikli)  # öncelikliler üstte, kendi içinde yeni → eski
     return sonuc

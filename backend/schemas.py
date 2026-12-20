@@ -19,7 +19,8 @@ class BildirimIstek(BaseModel):
 
 class BildirimYanit(BaseModel):
     mesaj: str
-    bildirim_id: int
+    bildirim_id: int | None
+    kaydedildi: bool = True     # PK-43: aynı bildirim az önce yapıldıysa yeni kayıt açılmaz
 
 
 class AcikAriza(BaseModel):
@@ -203,3 +204,5 @@ class ArizaKaydi(BaseModel):
     tarih: datetime
     oncelikli: bool
     foto_var: bool = False
+    bildiren_sayisi: int = 1          # PK-43: aynı kap ve arıza için kaç farklı kişi bildirdi
+    foto_idler: list[int] = []        # PK-43: fotoğraflı bildirimler (en fazla 1)

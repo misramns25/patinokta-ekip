@@ -121,7 +121,7 @@ async function bildirimGonder(tur, notMetni, icerik = null) {
     } else if (!yanit.ok) {
       mesajGoster(veri.detail || "Bir hata oluştu, tekrar dene.", true);
     } else {
-      const fotoSonucu = (tur === "kirik" || tur === "kirli") ? await fotoGonder(veri.bildirim_id) : "";
+      const fotoSonucu = (veri.kaydedildi && (tur === "kirik" || tur === "kirli")) ? await fotoGonder(veri.bildirim_id) : "";
       mesajGoster(veri.mesaj + fotoSonucu);
       $("not-alani").hidden = true;
       $("foto").value = "";

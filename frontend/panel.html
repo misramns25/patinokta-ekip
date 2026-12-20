@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="/static/css/stil.css?v=42">
+  <link rel="stylesheet" href="/static/css/stil.css?v=43">
 </head>
 <body>
   <header class="ust">
@@ -137,9 +137,15 @@
     </section>
   </main>
 
+  <!-- PK-43: Arıza fotoğrafı sayfa içinde açılır -->
+  <dialog id="foto-pencere" class="foto-pencere" aria-label="Arıza fotoğrafı">
+    <img id="foto-buyuk" alt="Vatandaşın gönderdiği arıza fotoğrafı">
+    <button id="foto-kapat" class="btn" type="button">Kapat</button>
+  </dialog>
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="/static/js/ortak.js?v=35"></script>
   <script src="/static/js/doldurma.js?v=41"></script>
-  <script src="/static/js/panel.js?v=42"></script>
+  <script src="/static/js/panel.js?v=43"></script>
 </body>
 </html>

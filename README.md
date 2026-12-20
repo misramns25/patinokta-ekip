@@ -216,6 +216,8 @@ Canlı ve denenebilir belge: **https://patikap.onrender.com/docs** (Swagger; kim
 **İş kuralları** (`backend/durum.py`, `backend/routers/kap.py`)
 
 - Aynı cihaz aynı kabın aynı içeriği (mama, su ya da arıza) için 10 dakikada en fazla 1 bildirim yapabilir
+- **Tekrar eden bildirim kaydedilmez:** aynı içerik için aynı doluluk durumu 30 dakika içinde ikinci kez kaydedilmez; aynı kişi aynı açık arızayı tekrar bildiremez; 2 kişiyle doğrulanmış arızaya yeni kayıt açılmaz
+- **Fotoğraf sınırı:** bir bildirime 1, aynı kabın aynı açık arızasına toplam 1 fotoğraf (en fazla 5 MB, 1024 px'e küçültülür)
 - **Yanlış alarm koruması:** tek kişinin fotoğrafsız kırık/kirli bildirimi haritanın rengini değiştirmez; ikinci bir kişi aynı kabı bildirince ya da fotoğraf eklenince doğrulanır. Belediye panelinde "Doğrulanmadı" etiketiyle yine görünür
 - **Veri temizliği:** 90 günden eski doluluk bildirimleri ve çözülmüş arızalar, 30 günden eski çözülmüş arıza fotoğrafları site açılırken silinir; açık arızalar ve her kabın son doldurulma kaydı korunur (cihaz, IP'nin SHA-256 özetiyle tanınır; ham IP saklanmaz).
 - "Dolu" veya "Ben doldurdum" bilgisi 24 saatten eskiyse kap "bilinmiyor" görünür.
@@ -303,6 +305,7 @@ Jira proje anahtarı: **PK** · Sprint süresi: 2 hafta
 | PK-40 | Yanlış alarm koruması, mama/su son doldurulma, veri temizliği | Ortak |
 | PK-41 | Belediye paneline mama/su doldurma grafikleri | Ortak (backend + frontend) |
 | PK-42 | Şifremi unuttum: sıfırlama bağlantısı ve yönetici kurtarma | Ortak (backend + frontend) |
+| PK-43 | Arıza fotoğrafı panelde, fotoğraf sınırı, tekrar eden bildirimlerin engellenmesi | Ortak (backend + frontend) |
 
 PK-32 ve PK-33 iptal edildi: bölge istatistikleri PK-36 ile belediye paneline eklendi.
 
@@ -340,7 +343,7 @@ uvicorn main:app --reload
 
 Ardından: `http://localhost:8000/harita`, `http://localhost:8000/panel`, `http://localhost:8000/kap/HB-001`, `http://localhost:8000/docs`
 
-Testler (PostgreSQL gerekmez, geçici SQLite kullanır): `backend` klasöründe `pytest -q` → 55 test
+Testler (PostgreSQL gerekmez, geçici SQLite kullanır): `backend` klasöründe `pytest -q` → 58 test
 
 Proje klasör yapısı:
 
