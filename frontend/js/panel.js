@@ -281,6 +281,33 @@ async function personelEkle() {
 }
 $("personel-ekle").addEventListener("click", personelEkle);
 
+// PK-42: Şifresini unutan kişi için sıfırlama bağlantısı
+async function sifreBaglantisiOlustur() {
+  const email = $("personel-email").value.trim();
+  if (!email) {
+    $("personel-mesaj").textContent = "Önce kişinin e-postasını yazın.";
+    $("personel-mesaj").className = "mesaj hata";
+    return;
+  }
+  try {
+    const v = await yetkiliApi("/api/panel/sifre-baglantisi", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }),
+    });
+    $("personel-mesaj").textContent = `${v.ad} için bağlantı hazır (${v.gecerlilik}).`;
+    $("personel-mesaj").className = "mesaj tamam";
+    $("baglanti").value = v.baglanti;
+    $("baglanti-kutu").classList.remove("gizli");
+  } catch (e) {
+    $("personel-mesaj").textContent = e.message;
+    $("personel-mesaj").className = "mesaj hata";
+  }
+}
+$("sifre-baglanti").addEventListener("click", sifreBaglantisiOlustur);
+$("baglanti-kopyala").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("baglanti").value); $("baglanti-kopyala").textContent = "Kopyalandı"; }
+  catch { $("baglanti").select(); }
+});
+
 /* ---------- PK-40: VERİ TEMİZLİĞİ ---------- */
 async function veriTemizle() {
   if (!confirm("90 günden eski doluluk bildirimleri ve çözülmüş arızalar, 30 günden eski çözülmüş arıza fotoğrafları silinecek. Açık arızalar ve son doldurulma kayıtları korunur. Devam edilsin mi?")) return;

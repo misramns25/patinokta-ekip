@@ -498,3 +498,35 @@ def test_doldurma_istatistigi_bolge_ve_gun():
 
 def test_doldurma_istatistigi_yalnizca_belediye():
     assert istemci().get("/api/panel/doldurma").status_code == 401
+
+
+# ---------- PK-42: Şifremi unuttum ----------
+def _sifirlama_tokeni(email: str) -> str:
+    r = istemci().post("/api/panel/sifre-baglantisi", json={"email": email}, headers=belediye_basligi())
+    assert r.status_code == 200 and "/sifre-yenile#" in r.json()["baglanti"]
+    return r.json()["baglanti"].split("#", 1)[1]
+
+
+def test_sifre_sifirlama_baglantisi_ile_yeni_sifre():
+    gonullu_basligi()                                  # gonullu@test.com / gonullu-123
+    token = _sifirlama_tokeni("gonullu@test.com")
+    r = istemci().post("/api/auth/sifre-yenile", json={"token": token, "yeni_sifre": "yepyeni-sifre-9"})
+    assert r.status_code == 200
+    assert istemci().post("/api/auth/giris", json={"email": "gonullu@test.com", "sifre": "gonullu-123"}).status_code == 401
+    assert istemci().post("/api/auth/giris", json={"email": "gonullu@test.com", "sifre": "yepyeni-sifre-9"}).status_code == 200
+    # Bağlantı ikinci kez kullanılamaz
+    assert istemci().post("/api/auth/sifre-yenile", json={"token": token, "yeni_sifre": "baska-sifre-77"}).status_code == 400
+
+
+def test_sifirlama_tokeni_giris_yerine_kullanilamaz_ve_yetki_ister():
+    gonullu_basligi()
+    token = _sifirlama_tokeni("belediye@test.com")
+    assert istemci().get("/api/panel/rapor", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+    assert istemci().post("/api/panel/sifre-baglantisi", json={"email": "belediye@test.com"},
+                          headers=gonullu_basligi_tekrar()).status_code == 403
+    assert istemci().post("/api/auth/sifre-yenile", json={"token": "uydurma", "yeni_sifre": "12345678"}).status_code == 400
+
+
+def gonullu_basligi_tekrar() -> dict:
+    r = istemci().post("/api/auth/giris", json={"email": "gonullu@test.com", "sifre": "gonullu-123"})
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}

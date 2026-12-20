@@ -4,10 +4,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from auth import mevcut_kullanici, sifre_dogrula, sifre_hashle, token_uret
+from auth import mevcut_kullanici, sifirlama_tokeni_coz, sifre_dogrula, sifre_hashle, token_uret
 from database import get_db
 from models import Bildirim, Kullanici
-from schemas import BenimBildirimim, GirisIstek, GirisYanit, KayitIstek, KullaniciBilgi
+from schemas import BenimBildirimim, GirisIstek, GirisYanit, KayitIstek, KullaniciBilgi, SifreYenileIstek
 
 router = APIRouter(prefix="/api/auth", tags=["giriş"])
 
@@ -52,3 +52,14 @@ def benim_bildirimlerim(kullanici: Kullanici = Depends(mevcut_kullanici), db: Se
                         tur=b.tur, icerik=b.icerik, tarih=b.tarih)
         for b in kayitlar
     ]
+
+
+# ---------- PK-42: Şifremi unuttum ----------
+@router.post("/sifre-yenile", summary="Sıfırlama bağlantısıyla yeni şifre belirle")
+def sifre_yenile(veri: SifreYenileIstek, db: Session = Depends(get_db)):
+    """Bağlantıyı belediye personeli panelden oluşturur; yeni şifreyi yalnızca kişinin kendisi belirler.
+    Bağlantı 1 saat geçerlidir ve bir kez kullanılabilir."""
+    kullanici = sifirlama_tokeni_coz(veri.token, db)
+    kullanici.sifre_hash = sifre_hashle(veri.yeni_sifre)
+    db.commit()
+    return {"mesaj": "Şifreniz değişti. Yeni şifrenizle giriş yapabilirsiniz.", "rol": kullanici.rol}

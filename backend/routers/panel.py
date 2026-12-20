@@ -1,16 +1,16 @@
 """Yalnızca belediye personeline açık uçlar."""
 from datetime import datetime, time, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import distinct, func, select
 from sqlalchemy.orm import Session
 
-from auth import belediye_gerekli
+from auth import belediye_gerekli, sifirlama_tokeni_uret
 from database import get_db
 from durum import ARIZA_TURLERI, kap_durumu
 from models import Bildirim, Kap, Kullanici, Lokasyon, simdi_utc
 from routers.kap import kap_ozet
-from schemas import ArizaKaydi, BolgeDoldurma, BolgeRaporu, DoldurmaIstatistigi, GunlukDoldurma, KapEkle, KapOzet, PersonelIstek, PersonelKaydi, Rapor
+from schemas import ArizaKaydi, BolgeDoldurma, BolgeRaporu, DoldurmaIstatistigi, GunlukDoldurma, KapEkle, KapOzet, PersonelIstek, PersonelKaydi, Rapor, SifirlamaBaglantisi
 
 router = APIRouter(prefix="/api", tags=["belediye paneli"], dependencies=[Depends(belediye_gerekli)])
 
@@ -196,3 +196,16 @@ def doldurma_istatistigi(
         bolgeler=[BolgeDoldurma(bolge=ad, **s) for ad, s in bolgeler.items()],
         gunluk=[GunlukDoldurma(gun=g, **s) for g, s in gunluk.items()],
     )
+
+
+# ---------- PK-42: Şifre sıfırlama bağlantısı ----------
+@router.post("/panel/sifre-baglantisi", response_model=SifirlamaBaglantisi,
+             summary="Şifresini unutan kişi için sıfırlama bağlantısı oluştur")
+def sifre_baglantisi(istek: PersonelIstek, request: Request, db: Session = Depends(get_db)):
+    """Belediye personeli, şifresini unutan bir gönüllü ya da personel için 1 saat geçerli bağlantı
+    oluşturur ve kişiye iletir. Yeni şifreyi kişi kendisi belirler; belediye şifreyi hiç görmez."""
+    kisi = db.scalar(select(Kullanici).where(func.lower(Kullanici.email) == istek.email.lower()))
+    if kisi is None:
+        raise HTTPException(status_code=404, detail="Bu e-postayla kayıtlı kimse yok")
+    baglanti = f"{str(request.base_url).rstrip('/')}/sifre-yenile#{sifirlama_tokeni_uret(kisi)}"
+    return SifirlamaBaglantisi(ad=kisi.ad, email=kisi.email, baglanti=baglanti, gecerlilik="1 saat, tek kullanımlık")

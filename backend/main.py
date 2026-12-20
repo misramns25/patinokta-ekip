@@ -101,6 +101,12 @@ def panel_sayfasi():
     return FileResponse(FRONTEND / "panel.html")
 
 
+@app.get("/sifre-yenile", include_in_schema=False)
+def sifre_yenile_sayfasi():
+    """PK-42: Sıfırlama bağlantısının açtığı sayfa."""
+    return FileResponse(FRONTEND / "sifre-yenile.html")
+
+
 @app.get("/gonullu", include_in_schema=False)
 def gonullu_sayfasi():
     """PK-28: Gönüllü kayıt/giriş ve bildirim geçmişi."""

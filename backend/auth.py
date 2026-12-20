@@ -40,6 +40,32 @@ def sifre_dogrula(sifre: str, kayitli: str) -> bool:
     return hmac.compare_digest(yeni, ozet)
 
 
+SIFIRLAMA_SURESI = timedelta(hours=1)
+
+
+def _sifre_izi(kullanici: Kullanici) -> str:
+    """Şifre değişince eski sıfırlama bağlantıları geçersiz olsun diye kayıtlı özetin izi."""
+    return hashlib.sha256(kullanici.sifre_hash.encode()).hexdigest()[:16]
+
+
+def sifirlama_tokeni_uret(kullanici: Kullanici) -> str:
+    """PK-42: 1 saat geçerli, tek kullanımlık şifre yenileme anahtarı. Giriş için kullanılamaz."""
+    veri = {"sub": str(kullanici.id), "amac": "sifre", "iz": _sifre_izi(kullanici),
+            "exp": simdi_utc() + SIFIRLAMA_SURESI}
+    return jwt.encode(veri, JWT_SECRET, algorithm=JWT_ALGORITMA)
+
+
+def sifirlama_tokeni_coz(token: str, db: Session) -> Kullanici:
+    try:
+        veri = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITMA])
+    except jwt.PyJWTError:
+        raise HTTPException(status_code=400, detail="Bağlantının süresi dolmuş ya da geçersiz. Yeni bağlantı isteyin.")
+    kullanici = db.get(Kullanici, int(veri.get("sub", 0)))
+    if veri.get("amac") != "sifre" or kullanici is None or veri.get("iz") != _sifre_izi(kullanici):
+        raise HTTPException(status_code=400, detail="Bu bağlantı daha önce kullanılmış ya da geçersiz. Yeni bağlantı isteyin.")
+    return kullanici
+
+
 def token_uret(kullanici: Kullanici) -> str:
     veri = {"sub": str(kullanici.id), "rol": kullanici.rol, "exp": simdi_utc() + TOKEN_SURESI}
     return jwt.encode(veri, JWT_SECRET, algorithm=JWT_ALGORITMA)
@@ -55,6 +81,8 @@ def mevcut_kullanici(
         veri = jwt.decode(kimlik.credentials, JWT_SECRET, algorithms=[JWT_ALGORITMA])
     except jwt.PyJWTError:
         raise HTTPException(status_code=401, detail="Oturum süresi dolmuş, tekrar giriş yapın")
+    if veri.get("amac"):
+        raise HTTPException(status_code=401, detail="Giriş yapmanız gerekiyor")
     kullanici = db.get(Kullanici, int(veri["sub"]))
     if kullanici is None:
         raise HTTPException(status_code=401, detail="Kullanıcı bulunamadı")
@@ -72,6 +100,8 @@ def istege_bagli_kullanici(
     try:
         veri = jwt.decode(kimlik.credentials, JWT_SECRET, algorithms=[JWT_ALGORITMA])
     except jwt.PyJWTError:
+        return None
+    if veri.get("amac"):
         return None
     return db.get(Kullanici, int(veri["sub"]))
 

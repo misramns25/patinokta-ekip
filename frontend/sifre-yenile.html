@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>PatiKap – Yeni şifre belirle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="/static/css/stil.css?v=42">
+</head>
+<body>
+  <header class="ust">
+    <h1><a href="/" style="color:inherit;text-decoration:none">🐾 PatiKap</a> – Yeni şifre</h1>
+  </header>
+
+  <section class="kart giris-kart">
+    <h2>Yeni şifreni belirle</h2>
+    <p class="bos-durum">Bu bağlantı 1 saat geçerli ve bir kez kullanılabilir. Şifreni yalnızca sen belirliyorsun.</p>
+    <form id="form">
+      <label for="sifre1">Yeni şifre (en az 8 karakter)</label>
+      <input id="sifre1" type="password" autocomplete="new-password" minlength="8" required>
+      <label for="sifre2">Yeni şifre (tekrar)</label>
+      <input id="sifre2" type="password" autocomplete="new-password" minlength="8" required>
+      <p><button class="btn" type="submit">Şifremi değiştir</button></p>
+      <p id="mesaj" class="mesaj" role="status"></p>
+    </form>
+  </section>
+
+  <script src="/static/js/ortak.js?v=35"></script>
+  <script>
+    // Anahtar adresin # kısmında gelir; sunucu kayıtlarına ve başka sitelere gitmez
+    const token = decodeURIComponent(location.hash.slice(1));
+    history.replaceState(null, "", location.pathname);
+    const mesaj = document.getElementById("mesaj");
+    function yaz(metin, hata) { mesaj.textContent = metin; mesaj.className = "mesaj " + (hata ? "hata" : "tamam"); }
+    if (!token) yaz("Bağlantı eksik. Belediye personelinden yeni bir sıfırlama bağlantısı isteyin.", true);
+
+    document.getElementById("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const s1 = document.getElementById("sifre1").value, s2 = document.getElementById("sifre2").value;
+      if (s1 !== s2) return yaz("İki şifre aynı değil.", true);
+      try {
+        const v = await apiGetir("/api/auth/sifre-yenile", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token, yeni_sifre: s1 }),
+        });
+        yaz(v.mesaj, false);
+        document.getElementById("form").querySelector("button").disabled = true;
+        mesaj.insertAdjacentHTML("afterend", `<p><a class="btn" href="${v.rol === "belediye" ? "/panel" : "/gonullu"}">Giriş sayfasına git</a></p>`);
+      } catch (hata) {
+        yaz(hata.message, true);
+      }
+    });
+  </script>
+</body>
+</html>

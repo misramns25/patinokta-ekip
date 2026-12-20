@@ -96,6 +96,19 @@ class GirisIstek(BaseModel):
     sifre: str
 
 
+class SifreYenileIstek(BaseModel):
+    """PK-42: Sıfırlama bağlantısındaki anahtar ve kişinin kendi seçtiği yeni şifre."""
+    token: str
+    yeni_sifre: str = Field(min_length=8, max_length=128)
+
+
+class SifirlamaBaglantisi(BaseModel):
+    ad: str
+    email: str
+    baglanti: str
+    gecerlilik: str
+
+
 class GirisYanit(BaseModel):
     access_token: str
     token_type: str = "bearer"

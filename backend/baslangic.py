@@ -69,6 +69,15 @@ def hazirla() -> None:
         email = os.getenv("YONETICI_EMAIL", "").strip().lower()
         sifre = os.getenv("YONETICI_SIFRE", "")
         if email and len(sifre) >= 8:
+            # PK-42: Yönetici şifresini unutursa Render'da YONETICI_SIFRE'yi yeni şifreyle değiştirip
+            # YONETICI_SIFRE_SIFIRLA=true ekler; site açılınca şifre güncellenir. Sonra bu değişken silinmeli.
+            if os.getenv("YONETICI_SIFRE_SIFIRLA", "").lower() == "true":
+                yonetici = db.scalar(select(Kullanici).where(Kullanici.email == email))
+                if yonetici is not None:
+                    yonetici.sifre_hash = sifre_hashle(sifre)
+                    yonetici.rol = "belediye"
+                    db.commit()
+                    log.warning("Yönetici şifresi ortam değişkeninden yenilendi; YONETICI_SIFRE_SIFIRLA'yı kaldırın")
             if db.scalar(select(Kullanici.id).where(Kullanici.email == email)) is None:
                 db.add(Kullanici(ad="Belediye Yöneticisi", email=email,
                                  sifre_hash=sifre_hashle(sifre), rol="belediye"))

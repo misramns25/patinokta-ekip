@@ -139,3 +139,10 @@ tr.oncelikli td { background: #FBE7DA; }
 .dg-parca { width: 100%; }
 .dg-parca.su { border-radius: 4px 4px 0 0; }
 .dg-gun-ad { font-size: 10px; color: var(--soluk); height: 14px; white-space: nowrap; margin-bottom: -18px; }
+
+/* PK-42: Şifremi unuttum */
+.unuttum { margin-top: 10px; font-size: 14px; }
+.unuttum summary { cursor: pointer; color: var(--vurgu); font-weight: 700; }
+.unuttum code { background: #F2EBE2; padding: 1px 5px; border-radius: 4px; }
+.baglanti-kutu { margin-top: 10px; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.baglanti-kutu p { grid-column: 1 / -1; margin: 0; }

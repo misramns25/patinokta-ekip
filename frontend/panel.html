@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="/static/css/stil.css?v=41">
+  <link rel="stylesheet" href="/static/css/stil.css?v=42">
 </head>
 <body>
   <header class="ust">
@@ -29,6 +29,14 @@
       <p><button class="btn" type="submit">Giriş yap</button></p>
       <p id="giris-mesaj" class="mesaj hata" role="alert"></p>
     </form>
+    <details class="unuttum">
+      <summary>Şifremi unuttum</summary>
+      <p>Başka bir belediye personelinden panelin <b>Belediye personeli</b> bölümünde senin için
+      <b>şifre sıfırlama bağlantısı</b> oluşturmasını iste. Bağlantıyı açıp yeni şifreni kendin belirlersin.</p>
+      <p class="bos-durum">Tek yönetici sensen: Render'da patikap servisinin Environment ayarında
+      <code>YONETICI_SIFRE</code>'yi yeni şifrenle değiştir ve <code>YONETICI_SIFRE_SIFIRLA</code> = <code>true</code> ekle.
+      Site yeniden açılınca şifren güncellenir; ardından <code>YONETICI_SIFRE_SIFIRLA</code>'yı sil.</p>
+    </details>
   </section>
 
   <!-- PANEL -->
@@ -110,8 +118,14 @@
       <div class="personel-form">
         <input id="personel-email" type="email" placeholder="ornek@eposta.com" aria-label="Personelin e-postası">
         <button id="personel-ekle" class="btn" type="button">Belediye yetkisi ver</button>
+        <button id="sifre-baglanti" class="btn ikincil" type="button">Şifre sıfırlama bağlantısı oluştur</button>
       </div>
       <p id="personel-mesaj" class="mesaj" role="status"></p>
+      <div id="baglanti-kutu" class="baglanti-kutu gizli">
+        <input id="baglanti" readonly aria-label="Şifre sıfırlama bağlantısı">
+        <button id="baglanti-kopyala" class="btn kucuk" type="button">Kopyala</button>
+        <p class="bos-durum">Bu bağlantıyı yalnızca o kişiye gönder. 1 saat geçerli, bir kez kullanılabilir.</p>
+      </div>
       <ul id="personel-liste" class="personel-liste"></ul>
     </section>
 
@@ -126,6 +140,6 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="/static/js/ortak.js?v=35"></script>
   <script src="/static/js/doldurma.js?v=41"></script>
-  <script src="/static/js/panel.js?v=41"></script>
+  <script src="/static/js/panel.js?v=42"></script>
 </body>
 </html>
