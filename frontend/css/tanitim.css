@@ -56,3 +56,6 @@ a.btn { display: inline-block; text-decoration: none; }
 
 .alt-bilgi { text-align: center; color: var(--soluk); font-size: 13px; padding: 24px 16px 40px; }
 .alt-bilgi a { color: var(--vurgu); }
+
+/* PK-47: gönüllü simgesi – turuncu kedi */
+.kedi-ikon { width: 1.4em; height: 1.4em; vertical-align: -0.3em; display: inline-block; }

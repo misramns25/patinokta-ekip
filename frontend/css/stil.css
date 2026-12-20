@@ -177,3 +177,6 @@ a.btn { display: inline-block; text-decoration: none; }
 .takip-satir { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
 .takip-satir label { margin: 0; }
 .takip-satir select { width: auto; flex: 1; min-width: 160px; }
+
+/* PK-47: gönüllü simgesi – turuncu kedi */
+.kedi-ikon { width: 1.4em; height: 1.4em; vertical-align: -0.3em; display: inline-block; }
