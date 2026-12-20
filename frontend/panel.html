@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="/static/css/stil.css?v=56">
+  <link rel="stylesheet" href="/static/css/stil.css?v=58">
 </head>
 <body>
   <header class="ust">
@@ -136,10 +136,16 @@
     </section>
 
     <section class="kart">
-      <h2>Yardım çağrıları <small class="bos-durum">(hasta/yaralı hayvan, son 30 gün)</small></h2>
+      <h2>Yardım çağrıları ve kayıt geçmişi</h2>
+      <div class="yardim-filtre">
+        <label class="satir-etiket">Dönem
+          <select id="yardim-gun"><option value="7">Son 7 gün</option><option value="30" selected>Son 30 gün</option><option value="90">Son 90 gün</option><option value="365">Son 1 yıl</option></select></label>
+        <label class="satir-etiket">Durum
+          <select id="yardim-durum"><option value="">Hepsi</option><option value="acik">Bekliyor</option><option value="ustlenildi">Götürülüyor</option><option value="tamamlandi">Veterinerde</option><option value="iptal">İptal</option></select></label>
+      </div>
       <div class="tablo-kap">
         <table>
-          <thead><tr><th>Ne zaman</th><th>Açıklama</th><th>Yer</th><th>Çağrıyı açan</th><th>Durum</th><th></th></tr></thead>
+          <thead><tr><th>Ne zaman</th><th>Açıklama</th><th>Yer</th><th>Çağrıyı açan</th><th>Bildiren</th><th>Durum</th><th></th></tr></thead>
           <tbody id="yardim-liste"></tbody>
         </table>
       </div>
@@ -206,8 +212,8 @@
   </dialog>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="/static/js/ortak.js?v=56"></script>
+  <script src="/static/js/ortak.js?v=58"></script>
   <script src="/static/js/doldurma.js?v=52"></script>
-  <script src="/static/js/panel.js?v=57"></script>
+  <script src="/static/js/panel.js?v=58"></script>
 </body>
 </html>

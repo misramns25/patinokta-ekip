@@ -328,6 +328,8 @@ class YardimKaydi(BaseModel):
     benim: bool = False
     veteriner: str | None
     tarih: datetime
+    bildiren_sayisi: int = 1
+    yeni: bool = True   # PK-58: False ise aynı hayvan için açık bir çağrı zaten vardı, ona eklendi
 
 
 # PK-54: Söz verilen bağışlar için fire payı düşülmüş tahmin
@@ -360,3 +362,11 @@ class VeterinerBasvuru(BaseModel):
     kapanis: str = Field(default="18:00", pattern=SAAT_DESENI)
     yirmi_dort_saat: bool = False
     izin: bool = Field(description="Telefonun giriş yapmış gönüllülerle paylaşılmasına izin")
+
+
+# PK-58: Çağrı kayıt geçmişi
+class YardimOlayKaydi(BaseModel):
+    olay: str
+    kim: str | None
+    veteriner: str | None
+    tarih: datetime

@@ -484,23 +484,50 @@ const CAGRI_DURUM = { acik: "🔴 Bekliyor", ustlenildi: "🟡 Götürülüyor",
 
 async function yardimlariYukle() {
   try {
-    const liste = await yetkiliApi("/api/panel/yardim");
+    const liste = await yetkiliApi(`/api/panel/yardim?gun=${$("yardim-gun").value}${$("yardim-durum").value ? `&durum=${$("yardim-durum").value}` : ""}`);
     $("yardim-liste").innerHTML = liste.length ? liste.map((c) => `
       <tr class="${c.aciliyet === "acil" && c.durum === "acik" ? "oncelikli" : ""}">
         <td>${esc(zamanMetni(c.tarih))}</td>
         <td>${c.aciliyet === "acil" ? "🚨 " : ""}${esc(c.aciklama)}</td>
         <td>${c.enlem != null ? `<a href="https://www.google.com/maps?q=${c.enlem},${c.boylam}" target="_blank" rel="noopener">Konum</a>` : ""} ${esc(c.bolge || "")}</td>
         <td>${esc(c.iletisim || "–")}</td>
+        <td>${c.bildiren_sayisi > 1 ? `👥 ${c.bildiren_sayisi}` : "1"}</td>
         <td>${CAGRI_DURUM[c.durum] || esc(c.durum)}${c.ustlenen ? `<br><small>${esc(c.ustlenen)}${c.veteriner ? " → " + esc(c.veteriner) : ""}</small>` : ""}</td>
-        <td>${["acik", "ustlenildi"].includes(c.durum) ? `<button class="btn kucuk ikincil" type="button" data-cagri-iptal="${c.id}">Kapat</button>` : ""}</td>
-      </tr>`).join("") : '<tr><td colspan="6" class="bos-durum">Son 30 günde yardım çağrısı yok.</td></tr>';
+        <td class="dugme-hucre"><button class="btn kucuk ikincil" type="button" data-cagri-gecmis="${c.id}">Geçmiş</button>
+          ${["acik", "ustlenildi"].includes(c.durum) ? `<button class="btn kucuk ikincil" type="button" data-cagri-iptal="${c.id}">Kapat</button>` : ""}</td>
+      </tr>
+      <tr class="gecmis-satir gizli" id="gecmis-${c.id}"><td colspan="7"></td></tr>`).join("") : '<tr><td colspan="7" class="bos-durum">Bu dönemde yardım çağrısı yok.</td></tr>';
   } catch (e) {
     $("yardim-mesaj").textContent = e.message;
     $("yardim-mesaj").className = "mesaj hata";
   }
 }
 
+const OLAY_ADI = {
+  acildi: "🆕 Çağrı açıldı", tekrar_bildirildi: "👥 Aynı hayvan tekrar bildirildi", ustlenildi: "🙋 Üstlendi",
+  birakildi: "↩️ Bıraktı (tekrar açıldı)", tamamlandi: "✅ Veterinere teslim edildi", iptal: "✖️ Belediye kapattı",
+};
+
+async function gecmisGoster(id) {
+  const satir = $(`gecmis-${id}`);
+  if (!satir.classList.contains("gizli")) { satir.classList.add("gizli"); return; }
+  try {
+    const olaylar = await yetkiliApi(`/api/yardim/${id}/gecmis`);
+    satir.firstElementChild.innerHTML = `<ol class="zaman-cizgisi">${olaylar.map((o) => `
+      <li><b>${OLAY_ADI[o.olay] || esc(o.olay)}</b>${o.kim ? ` · ${esc(o.kim)}` : " · anonim"}${o.veteriner ? ` → ${esc(o.veteriner)}` : ""}
+        <small>${esc(new Date(o.tarih + "Z").toLocaleString("tr-TR"))}</small></li>`).join("")}</ol>`;
+    satir.classList.remove("gizli");
+  } catch (e) {
+    $("yardim-mesaj").textContent = e.message;
+    $("yardim-mesaj").className = "mesaj hata";
+  }
+}
+$("yardim-gun").addEventListener("change", yardimlariYukle);
+$("yardim-durum").addEventListener("change", yardimlariYukle);
+
 $("yardim-liste").addEventListener("click", async (olay) => {
+  const g = olay.target.closest("button[data-cagri-gecmis]");
+  if (g) return gecmisGoster(g.dataset.cagriGecmis);
   const b = olay.target.closest("button[data-cagri-iptal]");
   if (!b) return;
   b.disabled = true;

@@ -132,3 +132,17 @@ class YardimCagrisi(Base):
     tarih: Mapped[datetime] = mapped_column(DateTime, default=simdi_utc)
     guncelleme: Mapped[datetime] = mapped_column(DateTime, default=simdi_utc)
     cihaz_izi: Mapped[str] = mapped_column(String(64))
+    # PK-58: aynı hayvan için gelen tekrar bildirimler yeni çağrı açmaz, sayacı artırır
+    bildiren_sayisi: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class YardimOlay(Base):
+    """PK-58: Çağrının kayıt geçmişi (kim, ne zaman, ne yaptı). Silinmez, yalnızca eklenir."""
+    __tablename__ = "yardim_olay"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    cagri_id: Mapped[int] = mapped_column(ForeignKey("yardim_cagrisi.id"), index=True)
+    olay: Mapped[str] = mapped_column(String(20))   # acildi | tekrar_bildirildi | ustlenildi | birakildi | tamamlandi | iptal
+    kullanici_id: Mapped[int | None] = mapped_column(ForeignKey("kullanici.id"), nullable=True)
+    veteriner_id: Mapped[int | None] = mapped_column(ForeignKey("veteriner.id"), nullable=True)
+    tarih: Mapped[datetime] = mapped_column(DateTime, default=simdi_utc)

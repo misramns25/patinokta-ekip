@@ -110,5 +110,17 @@ CREATE TABLE yardim_cagrisi (
     tarih         TIMESTAMP    NOT NULL DEFAULT (NOW() AT TIME ZONE 'utc'),
     guncelleme    TIMESTAMP    NOT NULL DEFAULT (NOW() AT TIME ZONE 'utc'),
     cihaz_izi     VARCHAR(64)  NOT NULL,
+    bildiren_sayisi INT        NOT NULL DEFAULT 1,      -- PK-58: aynı hayvanı kaç kişi bildirdi
     CHECK (lokasyon_id IS NOT NULL OR (enlem IS NOT NULL AND boylam IS NOT NULL))
 );
+
+-- PK-58: Yardım çağrısının kayıt geçmişi (yalnızca eklenir, değiştirilmez)
+CREATE TABLE yardim_olay (
+    id            SERIAL PRIMARY KEY,
+    cagri_id      INT NOT NULL REFERENCES yardim_cagrisi(id),
+    olay          VARCHAR(20) NOT NULL CHECK (olay IN ('acildi', 'tekrar_bildirildi', 'ustlenildi', 'birakildi', 'tamamlandi', 'iptal')),
+    kullanici_id  INT REFERENCES kullanici(id),
+    veteriner_id  INT REFERENCES veteriner(id),
+    tarih         TIMESTAMP NOT NULL DEFAULT (NOW() AT TIME ZONE 'utc')
+);
+CREATE INDEX ix_yardim_olay_cagri ON yardim_olay (cagri_id);

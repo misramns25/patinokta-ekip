@@ -111,6 +111,12 @@ def kap_ekle(veri: KapEkle, db: Session = Depends(get_db), _: Kullanici = Depend
     if lokasyon is None:
         raise HTTPException(status_code=404, detail="Bölge bulunamadı")
 
+    # PK-58: Aynı noktaya (5 m içine) aynı türde ikinci aktif kap eklenmesin
+    from routers.veteriner import mesafe_m
+    for k in db.scalars(select(Kap).where(Kap.aktif.is_(True), Kap.lokasyon_id == lokasyon.id, Kap.enlem.is_not(None))):
+        if k.tur == veri.tur and k.hayvan == veri.hayvan and mesafe_m(veri.enlem, veri.boylam, k.enlem, k.boylam) <= 5:
+            raise HTTPException(status_code=409, detail=f"Bu noktada aynı türde bir kap zaten var: {k.kod}")
+
     # Bölge önekine göre sıradaki kod: HB-001, HB-002 ...
     mevcut = set(db.scalars(select(Kap.kod).where(Kap.kod.like(f"{lokasyon.kod_on}-%"))))
     sira = 1

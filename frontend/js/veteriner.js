@@ -51,7 +51,7 @@ $("cagri-form").addEventListener("submit", async (olay) => {
   if (!bolge && !konum) return mesajYaz("cagri-mesaj", "Konumunu paylaş ya da bir bölge seç.", "hata");
   $("cagri-gonder").disabled = true;
   try {
-    await apiGetir("/api/yardim", yetkili({
+    const c = await apiGetir("/api/yardim", yetkili({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -62,7 +62,10 @@ $("cagri-form").addEventListener("submit", async (olay) => {
         iletisim: $("cagri-iletisim").value.trim() || null,
       }),
     }));
-    mesajYaz("cagri-mesaj", "🙏 Çağrın gönüllülere iletildi. Acilse aşağıdaki açık veterinerlerden birini de arayabilirsin.", "tamam");
+    mesajYaz("cagri-mesaj", c.yeni
+      ? "🙏 Çağrın gönüllülere iletildi. Acilse aşağıdaki açık veterinerlerden birini de arayabilirsin."
+      : `🙏 Bu hayvan için az önce açılmış bir çağrı vardı; bildirimin ona eklendi (${c.bildiren_sayisi} kişi bildirdi).` +
+        (c.durum === "ustlenildi" ? " Bir gönüllü zaten yolda." : ""), "tamam");
     $("cagri-form").reset();
     konum = null;
     $("konum-durum").textContent = "";
@@ -92,7 +95,7 @@ function cagriSatiri(c) {
   return `<li class="${c.aciliyet === "acil" ? "acil" : ""} ${c.benim ? "benim" : ""}">
     <div class="satir-ust">
       <b>${c.aciliyet === "acil" ? '<span class="etiket acil">🚨 Acil</span> ' : ""}${esc(c.aciklama)}</b>
-      <small class="bos-durum">${zamanMetni(c.tarih)}</small>
+      <small class="bos-durum">${zamanMetni(c.tarih)}${c.bildiren_sayisi > 1 ? ` · 👥 ${c.bildiren_sayisi} kişi bildirdi` : ""}</small>
     </div>
     <div class="bos-durum">${yer}${c.bolge && c.enlem != null ? ` · ${esc(c.bolge)}` : ""}
       ${c.durum === "ustlenildi" ? ` · <b>${esc(c.ustlenen || "Bir gönüllü")}</b> götürüyor${c.veteriner ? ` → ${esc(c.veteriner)}` : ""}` : ""}</div>

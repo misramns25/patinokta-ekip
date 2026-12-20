@@ -634,9 +634,9 @@ def test_bagis_gecersiz_ve_sinir():
     assert istemci().post("/api/bagis", json={**BAGIS, "miktar": 0}).status_code == 422
     assert istemci().post("/api/bagis", json={**BAGIS, "tur": "altin"}).status_code == 422
     assert istemci().post("/api/bagis", json={**BAGIS, "lokasyon_id": 99}).status_code == 404
-    for _ in range(3):
-        assert istemci("9.9.9.9").post("/api/bagis", json=BAGIS).status_code == 201
-    assert istemci("9.9.9.9").post("/api/bagis", json=BAGIS).status_code == 429
+    for miktar in (1, 2, 3):
+        assert istemci("9.9.9.9").post("/api/bagis", json={**BAGIS, "miktar": miktar}).status_code == 201
+    assert istemci("9.9.9.9").post("/api/bagis", json={**BAGIS, "miktar": 4}).status_code == 429
 
 
 # ---------- PK-52: Veteriner ve yardımlaşma ağı ----------
@@ -752,3 +752,53 @@ def test_veteriner_basvurusu_onaylanana_kadar_gorunmez():
     onay = {k: kayit[k] for k in ("ad", "klinik", "telefon", "lokasyon_id", "adres", "acilis", "kapanis", "yirmi_dort_saat")}
     assert istemci().put(f"/api/panel/veterinerler/{kayit['id']}", json={**onay, "aktif": True}, headers=b).json()["basvuru"] is False
     assert istemci().get("/api/veterinerler").json()[0]["ad"] == "Gülten Mansuroğlu"
+
+
+# ---------- PK-58: Çakışmaları önleme ve çağrı geçmişi ----------
+def test_ayni_hayvan_icin_ikinci_cagri_acilmaz():
+    ilk = istemci("5.5.5.5").post("/api/yardim", json={"aciklama": "Yaralı kedi", "enlem": 38.38, "boylam": 27.18}).json()
+    assert ilk["yeni"] and ilk["bildiren_sayisi"] == 1
+    # 50 m ötede başka biri aynı hayvanı acil olarak bildiriyor
+    ikinci = istemci("6.6.6.6").post("/api/yardim", json={"aciklama": "Kedi yürüyemiyor", "aciliyet": "acil",
+                                                          "enlem": 38.38045, "boylam": 27.18}).json()
+    assert ikinci["id"] == ilk["id"] and not ikinci["yeni"]
+    assert ikinci["bildiren_sayisi"] == 2 and ikinci["aciliyet"] == "acil"
+    # 1 km ötede: farklı hayvan, yeni çağrı
+    ucuncu = istemci("6.6.6.6").post("/api/yardim", json={"aciklama": "Başka kedi", "enlem": 38.39, "boylam": 27.18}).json()
+    assert ucuncu["id"] != ilk["id"] and ucuncu["yeni"]
+
+
+def test_ayni_anda_iki_gonullu_ustlenemez_ve_gecmis_tutulur():
+    cid = istemci().post("/api/yardim", json={"aciklama": "Yaralı köpek", "lokasyon_id": 1}).json()["id"]
+    g = gonullu_basligi()
+    b = belediye_basligi()
+    assert istemci().post(f"/api/yardim/{cid}/ustlen", json={}, headers=g).status_code == 200
+    assert istemci().post(f"/api/yardim/{cid}/ustlen", json={}, headers=b).status_code == 409
+    assert istemci().post(f"/api/yardim/{cid}/birak", headers=g).status_code == 200
+    assert istemci().post(f"/api/yardim/{cid}/ustlen", json={}, headers=b).status_code == 200
+    assert istemci().post(f"/api/yardim/{cid}/tamamla", headers=g).status_code == 403   # artık onun değil
+    assert istemci().post(f"/api/yardim/{cid}/tamamla", headers=b).status_code == 200
+    olaylar = [o["olay"] for o in istemci().get(f"/api/yardim/{cid}/gecmis", headers=b).json()]
+    assert olaylar == ["acildi", "ustlenildi", "birakildi", "ustlenildi", "tamamlandi"]
+    assert istemci().get(f"/api/yardim/{cid}/gecmis", headers=g).status_code == 200      # çağrıda yer aldı
+    assert istemci().post(f"/api/panel/yardim/{cid}/iptal", headers=b).status_code == 409  # kapanmış çağrı
+    assert len(istemci().get("/api/panel/yardim?gun=365&durum=tamamlandi", headers=b).json()) == 1
+
+
+def test_ayni_telefonla_ikinci_veteriner_ve_cift_bagis_engellenir():
+    b = belediye_basligi()
+    assert istemci().post("/api/panel/veterinerler", json=VET, headers=b).status_code == 201
+    ayni = {**VET, "ad": "Başka Ad", "telefon": "+90 555 000 0000"}
+    assert istemci().post("/api/panel/veterinerler", json=ayni, headers=b).status_code == 409
+    assert istemci().post("/api/veteriner-basvuru", json={**ayni, "izin": True}).status_code == 409
+    r1 = istemci().post("/api/bagis", json=BAGIS).json()
+    r2 = istemci().post("/api/bagis", json={**BAGIS, "iletisim": "AYSE@ornek.com"}).json()
+    assert r1["bagis_id"] == r2["bagis_id"]
+
+
+def test_ayni_noktaya_ikinci_kap_eklenmez():
+    b = belediye_basligi()
+    kap = {"lokasyon_id": 1, "aciklama": "Yeni kap", "tur": "mama", "hayvan": "kedi", "enlem": 38.3900, "boylam": 27.1900}
+    assert istemci().post("/api/kap", json=kap, headers=b).status_code == 201
+    assert istemci().post("/api/kap", json={**kap, "enlem": 38.39002}, headers=b).status_code == 409
+    assert istemci().post("/api/kap", json={**kap, "hayvan": "kopek"}, headers=b).status_code == 201

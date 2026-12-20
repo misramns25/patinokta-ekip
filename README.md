@@ -322,6 +322,7 @@ Jira proje anahtarı: **PK** · Sprint süresi: 2 hafta
 | PK-55 | Maskot ailesine Alman kurdu | Ortak (frontend) |
 | PK-56 | Kedi / köpek / ortak kap ayrımı: QR sayfasında doğru mama uyarısı, haritada filtre, panelde değiştirme | Ortak (backend + frontend + veritabanı) |
 | PK-57 | Menüde 'Gönüllü veteriner ol' (gönüllü veteriner başvurusu, belediye onayı), ana sayfada 'Veterinere ulaş' butonu; Alman kurdu kullanıcıya bakıyor | Ortak (backend + frontend) |
+| PK-58 | Çakışmaları önleme (aynı hayvana tek çağrı, aynı anda tek üstlenen, aynı telefonla tek veteriner, çift bağış ve aynı noktaya ikinci kap engeli) ve yardım çağrısı kayıt geçmişi | Ortak (backend + frontend + veritabanı) |
 
 PK-32 ve PK-33 iptal edildi: bölge istatistikleri PK-36 ile belediye paneline eklendi.
 

@@ -29,6 +29,12 @@ def bagis_birak(istek: BagisIstek, request: Request, db: Session = Depends(get_d
     if istek.lokasyon_id is not None and db.get(Lokasyon, istek.lokasyon_id) is None:
         raise HTTPException(status_code=404, detail="Bölge bulunamadı")
     iz = cihaz_izi(request)
+    # PK-58: Aynı kişi aynı sözü 10 dakika içinde tekrar gönderirse (çift tıklama) yeni kayıt açılmaz
+    ayni = db.scalar(select(Bagis).where(
+        func.lower(Bagis.iletisim) == istek.iletisim.strip().lower(), Bagis.tur == istek.tur,
+        Bagis.miktar == istek.miktar, Bagis.durum == "bekliyor", Bagis.tarih > simdi_utc() - timedelta(minutes=10)))
+    if ayni is not None:
+        return BagisYanit(bagis_id=ayni.id, mesaj="Bu bağış sözün zaten alınmıştı, teşekkürler! Tekrar kaydetmedik.")
     son_saat = db.scalar(select(func.count(Bagis.id)).where(
         Bagis.cihaz_izi == iz, Bagis.tarih > simdi_utc() - timedelta(hours=1)))
     if son_saat >= SAATLIK_SINIR:
