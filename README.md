@@ -4,7 +4,7 @@
 
 **Proje yönetimi:** [Jira – PatiKap (PK)](https://misramns25.atlassian.net/jira/software/projects/PK/boards/34/backlog) · **Kod:** [GitHub – patinokta-ekip](https://github.com/misramns25/patinokta-ekip)
 
-**Projenin ana belgesi:** [`patikap.md`](patikap.md) (bu dosyanın aynısı; ders teslimi için)
+**Proje planı:** [`patikap.md`](patikap.md) (projenin başında hazırlanan plan: amaç, kapsam, görev dağılımı, sprintler)
 
 **Sayfalar:** `/kap/HB-001` (QR sayfası) · `/harita` (herkese açık harita) · `/panel` (belediye paneli) · `/docs` (API belgesi)
 

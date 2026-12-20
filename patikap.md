@@ -1,367 +1,202 @@
-# PatiKap – QR Kodlu Sokak Hayvanı Mama Kabı Takip Sistemi
+# PatiKap – Proje Planı
 
-> Programlama 2 dönem projesi · Belediye ve gönüllüleri tek çatı altında buluşturan mama ve su kabı takip sistemi
+> Programlama 2 dönem projesi · Proje başlangıç belgesi
+> Bu belge projenin başında ekipçe üzerinde anlaşılan planı anlatır. Gerçekleşen durum için `README.md` ve `PROJE_DURUMU.md` dosyalarına bakın.
 
-**Proje yönetimi:** [Jira – PatiKap (PK)](https://misramns25.atlassian.net/jira/software/projects/PK/boards/34/backlog) · **Kod:** [GitHub – patinokta-ekip](https://github.com/misramns25/patinokta-ekip)
+## 1. Proje künyesi
 
-**Sayfalar:** `/kap/HB-001` (QR sayfası) · `/harita` (herkese açık harita) · `/panel` (belediye paneli) · `/docs` (API belgesi)
+| Alan | Bilgi |
+|---|---|
+| Proje adı | PatiKap – QR Kodlu Sokak Hayvanı Mama ve Su Kabı Takip Sistemi |
+| Ders | Programlama 2 |
+| Paydaş kurum | Belediye (Veteriner İşleri / Park ve Bahçeler) |
+| Pilot alan | İzmir, Buca – Hasanağa Bahçesi; sonra Alsancak, Konak, Bornova |
+| Ekip lideri | Mısra Mansuroğlu |
+| Ekip | Uğur (backend), Nihal (veritabanı), Esmanur (frontend) |
+| Proje yönetimi | Jira, proje anahtarı **PK** |
+| Kod deposu | GitHub |
 
-## İçindekiler
+## 2. Çözmek istediğimiz sorun
 
-1. [Proje Hakkında](#1-proje-hakkında)
-2. [Hedef Kitle ve Roller](#2-hedef-kitle-ve-roller)
-3. [Kullanılan Teknolojiler](#3-kullanılan-teknolojiler)
-4. [Akış Şemaları](#4-akış-şemaları)
-5. [Veritabanı Tasarımı](#5-veritabanı-tasarımı)
-6. [API Uç Noktaları](#6-api-uç-noktaları)
-7. [Ekip ve Görev Dağılımı](#7-ekip-ve-görev-dağılımı)
-8. [Sprint Planı ve Jira Görevleri](#8-sprint-planı-ve-jira-görevleri)
-9. [Git ve Jira Çalışma Kuralları](#9-git-ve-jira-çalışma-kuralları)
-10. [Kurulum](#10-kurulum)
-11. [Maliyet ve Kazanç Modeli](#11-maliyet-ve-kazanç-modeli)
+Hasanağa Bahçesi ve benzeri parklarda sokak hayvanları için QR'lı mama kapları var, ama kapların durumunu kimse bilmiyor:
 
----
+- Boşalan kap fark edilmiyor, hayvanlar saatlerce mamasız kalıyor.
+- Aynı kaba aynı gün birkaç gönüllü gidiyor, başka kaplar atlanıyor.
+- Kırık veya kirli kaplar tesadüfen fark ediliyor.
+- Belediye ile gönüllüler arasında ortak bir kanal yok.
 
-## 1. Proje Hakkında
+Amacımız bir bilgi sistemi kurmak değil, bu koordinasyon sorununu çözmek.
 
-**Sorun:** İzmir'de Buca Hasanağa Bahçesi ve diğer pilot bölgelerdeki mama kaplarının boş, kırık ya da kirli olduğu zamanında fark edilmiyor. Bazı kaplar günlerce boş kalırken bazılarına aynı gün birden fazla gönüllü gidiyor. Belediye ile gönüllüler arasında ortak bir iletişim kanalı yok.
+## 3. Hedefler
 
-**Çözüm:** Her kabın üzerinde o kaba özel bir QR kod bulunur. Vatandaş QR'ı okutur ve **uygulama indirmeden** kabı tek dokunuşla işaretler:
+1. Vatandaş kabın üzerindeki QR'ı okutup **uygulama indirmeden**, 10 saniyenin altında bildirim yapabilecek.
+2. Bildirim türleri: **Dolu, Boş, Kırık, Kirli** ve kabı dolduran kişi için **Ben doldurdum**.
+3. Herkes tüm kapların durumunu bir **haritada** renklerle görebilecek.
+4. Belediye bir **panelden** boş, arızalı ve uzun süredir bildirim almayan kapları görecek, arızaları kapatacak, yeni kap ekleyecek.
+5. Pilottan sonra başka bölgelere kolayca genişleyebilecek.
 
-| Buton | Anlamı | Kime gider |
-|---|---|---|
-| 🟢 Dolu | Kapta mama var | Gönüllülere bilgi |
-| 🔴 Boş | Kap doldurulmalı | Gönüllülere |
-| ⚠️ Kırık | Kap değiştirilmeli | Belediyenin arıza listesine |
-| 🧽 Kirli | Kap temizlenmeli | Belediyenin arıza listesine |
-| 🥣 Mamayı / Suyu doldurdum | Kabı az önce doldurdum | O içerik dolu görünür, "son doldurulma" zamanı sayfada yazar |
+## 4. Kapsam
 
-**Mama ve su ayrı takip edilir.** Mama+su kabında QR sayfası iki ayrı durum kutusu ve iki ayrı buton satırı gösterir (🍖 Mama, 💧 Su). Biri boşsa kap haritada boş görünür; panel "Mama bitmiş" ve "Su bitmiş" sayılarını ayrı verir.
+**Kapsamda:** QR sayfası, bildirim sistemi, herkese açık harita, belediye paneli, kap ekleme ve QR etiketi üretimi, giriş ve yetki, internette yayın.
 
-**Amaçlar:**
+**Kapsam dışı (gelecek çalışma):** mobil uygulama, sensörle otomatik doluluk ölçümü, SMS/anlık bildirim, ödeme ve bağış altyapısı.
 
-- Her kabın son durumunu herkes için görünür kılmak
-- Bildirimi 10 saniyenin altında, uygulama indirmeden yaptırmak
-- Herkese açık bir haritada tüm kapları duruma göre renkli göstermek
-- Belediyeye boş, arızalı ve 48 saattir bildirim almayan (kritik) kapları tek ekranda gösteren bir panel sunmak
-- Yeni kapları haritaya tıklayarak ekleyip QR etiketini panelden indirmek
-- Gönüllülerin "doldurdum" kaydıyla aynı kaba gereksiz ziyareti azaltmak
-
-## 2. Hedef Kitle ve Roller
+## 5. Hedef kitle ve roller
 
 | Rol | Kim | Yapabilecekleri |
 |---|---|---|
-| Anonim kullanıcı | Parkı kullanan her vatandaş | Kabın durumunu görür, boş/dolu/kırık/kirli bildirir, "Ben doldurdum" der, not ekler |
-| Gönüllü | Kayıtlı hayvanseverler | Yukarıdakilere ek olarak kendi bildirim geçmişini görür |
-| Belediye personeli | Veteriner İşleri, Park ve Bahçeler | Haritaya tıklayarak kap ekler, QR etiketini indirir, arızaları kapatır, rapor alır |
+| Anonim kullanıcı | Parkı kullanan her vatandaş | Kap durumunu görür, bildirim yapar, "Ben doldurdum" der |
+| Gönüllü | Kayıtlı hayvanseverler | Yukarıdakilere ek olarak kendi geçmişini görür |
+| Belediye personeli | Veteriner İşleri, Park ve Bahçeler | Kap ekler, QR indirir, arızaları kapatır, rapor alır |
 
-## 3. Kullanılan Teknolojiler
+## 6. Teknoloji seçimleri
 
-| Katman | Teknoloji |
-|---|---|
-| Backend | Python, FastAPI, Uvicorn, SQLAlchemy, Pydantic |
-| Veritabanı | PostgreSQL |
-| Kimlik doğrulama | JWT (PyJWT), PBKDF2-SHA256 şifre özeti |
-| Frontend | HTML, CSS, JavaScript (fetch API), Leaflet.js + OpenStreetMap |
-| QR üretimi | Python `qrcode` kütüphanesi |
-| Proje yönetimi | Jira (Scrum, 2 haftalık sprintler) |
-| Sürüm kontrolü | Git, GitHub (GitHub for Atlassian ile Jira'ya bağlı) |
-| Geliştirme ortamı | Visual Studio Code |
-| Yapay zekâ desteği | Claude, ChatGPT |
+| Katman | Seçim | Neden |
+|---|---|---|
+| Backend | Python, FastAPI | Ders şartı; otomatik API belgesi (`/docs`) |
+| Veritabanı | PostgreSQL | Ders şartı; ücretsiz barındırma seçenekleri var |
+| Frontend | HTML, CSS, JavaScript | Ders şartı; QR sayfası telefonda uygulama gerektirmeden açılır |
+| Harita | Leaflet + OpenStreetMap | Ücretsiz, lisans ücreti yok |
+| Proje yönetimi | Jira (Scrum) | Ders şartı; sprint ve görev takibi |
+| Sürüm kontrolü | Git, GitHub | Ders şartı; Jira ile bağlanabilir |
+| Yayın | Render | GitHub'dan otomatik dağıtım, ücretsiz plan |
+| Yardımcı araçlar | Claude, ChatGPT | Ders kapsamında izinli; kod iskeleti ve hata ayıklama |
 
-## 4. Akış Şemaları
+## 7. Planlanan sistem
 
-### 4.1 Kullanıcı akışı (QR'dan bildirime)
+### 7.1 Kullanıcı akışı
 
 ```mermaid
 flowchart TD
-    A(["Vatandaş kabın yanına gelir"]) --> B["QR kodu telefonla okutur"]
-    B --> C["Kap sayfası açılır<br/>kap adı, son durum, son güncelleme"]
+    A(["Vatandaş kabın yanına gelir"]) --> B["QR kodu okutur"]
+    B --> C["Kap sayfası açılır"]
     C --> D{"Ne bildiriyor?"}
-
     D -->|"Dolu / Boş"| E["Doluluk bildirimi"]
-    D -->|"Kırık / Kirli"| F["Arıza bildirimi<br/>isteğe bağlı fotoğraf ve not"]
-
-    E --> G{"Aynı cihazdan son 10 dk<br/>içinde bildirim var mı?"}
-    F --> G
-    G -->|"Evet"| H["Uyarı: 10 dakika sonra<br/>tekrar deneyin"]
-    G -->|"Hayır"| I[("Bildirim PostgreSQL'e<br/>kaydedilir")]
-
-    I --> J["Teşekkür mesajı gösterilir"]
-    I --> K{"Bildirim türü?"}
-
-    K -->|"Boş"| L["Kap panelde ve haritada<br/>kırmızı görünür"]
-    L --> M["Biri kabı doldurur"]
-    M --> N["'Ben doldurdum' butonuna basar"]
-    N --> O(["Kap yeşil / dolu görünür"])
-
-    K -->|"Kırık / Kirli"| P["Belediye arıza listesine düşer"]
-    P --> Q{"2 farklı cihazdan<br/>bildirildi mi?"}
-    Q -->|"Evet"| R["Öncelikli olarak işaretlenir"]
-    Q -->|"Hayır"| S["Normal öncelik"]
-    R --> T["Personel kabı onarır / temizler"]
-    S --> T
-    T --> U(["Panelde 'çözüldü' olarak kapatılır"])
-
-    K -->|"Dolu"| V(["Kap durumu güncellenir"])
+    D -->|"Kırık / Kirli"| F["Arıza bildirimi + not"]
+    D -->|"Ben doldurdum"| G["Kap dolu olur"]
+    E --> H[("Veritabanı")]
+    F --> H
+    G --> H
+    H --> I["Harita ve panel güncellenir"]
+    I --> J{"Arıza mı?"}
+    J -->|"Evet"| K["Belediye onarır, 'çözüldü' der"]
+    J -->|"Boş"| L["Gönüllü doldurur"]
 ```
 
-### 4.2 Sistem mimarisi
+### 7.2 Mimari
 
 ```mermaid
 flowchart LR
-    QR["QR etiketi<br/>patikap.com/kap/HB-001"] -->|"okutulur"| TEL["Vatandaş / gönüllü telefonu<br/>kap.html"]
-    PANEL["Belediye paneli<br/>panel.html"]
-    HARITA["Herkese açık harita<br/>harita.html + Leaflet"]
-
-    TEL -->|"HTTPS"| NGINX["Nginx<br/>HTTPS + ters vekil"]
-    HARITA -->|"HTTPS"| NGINX
-    PANEL -->|"HTTPS + JWT"| NGINX
-    NGINX --> API["FastAPI<br/>REST API, iş kuralları"]
-    API -->|"SQLAlchemy"| DB[("PostgreSQL")]
-    API -->|"GET /api/kap/{kod}/qr"| QRGEN["qrcode kütüphanesi<br/>QR etiketi üretir"]
-    QRGEN -.->|"basılır, kaba yapıştırılır"| QR
+    QR["QR etiketi"] --> TEL["Telefon<br/>kap sayfası"]
+    TEL --> API["FastAPI"]
+    HARITA["Harita"] --> API
+    PANEL["Belediye paneli"] --> API
+    API --> DB[("PostgreSQL")]
 ```
 
-### 4.3 Geliştirme akışı (Jira → VS Code → GitHub)
+### 7.3 Veritabanı taslağı
 
-```mermaid
-flowchart LR
-    J1["Jira'da görev<br/>PK-12"] --> J2["Görevi kendine ata<br/>'Devam ediyor'"]
-    J2 --> V1["VS Code'da dal aç<br/>feature/PK-12-bildirim"]
-    V1 --> V2["Kodu yaz ve test et"]
-    V2 --> V3["Commit: 'PK-12 ...'<br/>ve push"]
-    V3 --> G1["GitHub'da pull request<br/>başlıkta PK-12"]
-    G1 --> G2{"Lider inceledi mi?"}
-    G2 -->|"Düzeltme gerekli"| V2
-    G2 -->|"Onaylandı"| G3["main dalına birleştir"]
-    G3 --> J3(["Jira'da PK-12<br/>'Tamamlandı'"])
-```
+| Tablo | Alanlar |
+|---|---|
+| lokasyon | id, ad, kod_on, enlem, boylam |
+| kap | id, kod, lokasyon_id, aciklama, tur, enlem, boylam, aktif |
+| kullanici | id, ad, email, sifre_hash, rol |
+| bildirim | id, kap_id, kullanici_id, tur, not_metni, cihaz_izi, durum, tarih |
 
-## 5. Veritabanı Tasarımı
+### 7.4 Planlanan iş kuralları
 
-```mermaid
-erDiagram
-    LOKASYON ||--o{ KAP : "içerir"
-    KAP ||--o{ BILDIRIM : "alır"
-    KULLANICI |o--o{ BILDIRIM : "yapar"
+- Aynı cihaz aynı kaba 10 dakikada bir bildirim yapabilecek (spam koruması).
+- 24 saatten eski "dolu" bilgisi "bilinmiyor" sayılacak.
+- Uzun süre bildirim almayan kap "kritik" olarak işaretlenecek.
+- Aynı arızayı iki farklı kişi bildirirse panelde öncelikli görünecek.
 
-    LOKASYON {
-        int id PK
-        varchar ad "Buca – Hasanağa Bahçesi"
-        varchar kod_on UK "HB"
-        numeric enlem
-        numeric boylam
-    }
-    KAP {
-        int id PK
-        varchar kod UK "HB-001"
-        int lokasyon_id FK
-        varchar aciklama
-        varchar tur "mama | su | mama_su"
-        numeric enlem
-        numeric boylam
-        boolean aktif
-    }
-    KULLANICI {
-        int id PK
-        varchar ad
-        varchar email UK
-        varchar sifre_hash
-        varchar rol "gonullu | belediye"
-    }
-    BILDIRIM {
-        int id PK
-        int kap_id FK
-        int kullanici_id FK "anonimse bos"
-        varchar tur "bos | dolu | kirik | kirli | dolduruldu"
-        text not_metni
-        varchar foto_yolu
-        varchar cihaz_izi
-        varchar durum "acik | cozuldu"
-        timestamp tarih
-    }
-```
-
-Kabın anlık durumu ayrı bir sütunda tutulmaz; `backend/durum.py` bildirimlerden hesaplar, böylece geçmiş kayıtlar korunur. Lokasyon bir bölgedir (ör. Buca – Hasanağa Bahçesi); `kod_on` o bölgedeki kap kodlarının önekidir.
-
-## 6. API Uç Noktaları
-
-| Metot | Adres | Yetki | İşlev |
-|---|---|---|---|
-| GET | `/api/kap/{kod}` | Herkes | Kap bilgisi, doluluk, son doldurulma, açık arızalar |
-| POST | `/api/kap/{kod}/bildirim` | Herkes | `bos`, `dolu`, `kirik`, `kirli` veya `dolduruldu`; doluluk bildiriminde `icerik`: `mama` / `su` (mama+su kabında zorunlu) |
-| GET | `/api/kaplar` | Herkes | Harita için tüm kaplar, konumları ve renk durumu |
-| GET | `/api/lokasyonlar` | Herkes | Bölgeler ve harita merkezleri |
-| GET | `/api/kap/{kod}/qr` | Herkes | Yazdırılabilir QR etiketi (PNG) |
-| POST | `/api/auth/kayit` | Herkes | Gönüllü kaydı (her zaman `gonullu` rolüyle) |
-| POST | `/api/auth/giris` | Herkes | Giriş, JWT döner |
-| GET | `/api/panel/rapor` | Belediye | Toplam, dolu, boş, bilinmiyor, açık arıza, kritik, son 24 saat |
-| GET | `/api/panel/arizalar` | Belediye | Açık kırık/kirli bildirimleri, öncelikliler üstte |
-| PATCH | `/api/bildirim/{id}/coz` | Belediye | Arızayı (o kaptaki aynı türden tüm açık kayıtlarla) kapatır |
-| POST | `/api/kap` | Belediye | Yeni kap ekler, sıradaki kodu (HB-004 gibi) kendisi verir |
-
-**İş kuralları** (`backend/durum.py`, `backend/routers/kap.py`)
-
-- Aynı cihaz aynı kabın aynı içeriği (mama, su ya da arıza) için 10 dakikada en fazla 1 bildirim yapabilir (cihaz, IP'nin SHA-256 özetiyle tanınır; ham IP saklanmaz).
-- "Dolu" veya "Ben doldurdum" bilgisi 24 saatten eskiyse kap "bilinmiyor" görünür.
-- Son bildirimi 48 saatten eski olan kap **kritik** sayılır; hiç bildirimi olmayan yeni kap "bilinmiyor" (gri) görünür.
-- Haritadaki renk önceliği: kritik › kırık/kirli › boş › dolu › bilinmiyor.
-- Aynı kap ve arıza türü için 2 farklı cihazdan bildirim gelirse panelde öncelikli (kırmızı satır) görünür.
-- Belediye hesabı web'den açılamaz; `scripts/yonetici_olustur.py` ile oluşturulur.
-
-## 7. Ekip ve Görev Dağılımı
+## 8. Ekip ve görev dağılımı
 
 | Üye | Rol | Sorumluluk |
 |---|---|---|
-| Mısra Mansuroğlu | Ekip lideri, test, sunum | Jira sprintleri, GitHub düzeni, PR onayı, testler, yayına alma, rapor ve sunum |
-| Uğur | Backend | FastAPI servisleri, JWT, iş kuralları |
-| Nihal | Veritabanı | PostgreSQL şeması, örnek veri, QR betiği, temsili QR etiketleri, yedekleme |
-| Esmanur | Frontend | QR sayfası, giriş ekranı, panel, harita |
+| Mısra Mansuroğlu | Lider, test, sunum | Jira, GitHub düzeni, PR onayı, testler, yayına alma, rapor ve sunum |
+| Uğur | Backend | FastAPI servisleri, giriş ve yetki, iş kuralları |
+| Nihal | Veritabanı | Şema, örnek veri, QR betiği, saha kurulumu |
+| Esmanur | Frontend | QR sayfası, harita, belediye paneli ekranları |
 
-## 8. Sprint Planı ve Jira Görevleri
-
-Jira proje anahtarı: **PK** · Sprint süresi: 2 hafta
+## 9. Sprint planı (2'şer hafta)
 
 ### Sprint 1 – Analiz ve kurulum
-
 | Görev | Açıklama | Sorumlu |
 |---|---|---|
-| PK-1 | Proje gereksinimlerini ve kullanıcı rollerini belirle | Mısra |
-| PK-2 | GitHub deposunu, dal kurallarını ve Jira–GitHub bağlantısını kur | Mısra |
-| PK-3 | PostgreSQL şemasını (lokasyon, kap, kullanici, bildirim) oluştur | Nihal |
-| PK-4 | Hasanağa Bahçesi için örnek lokasyon ve kap verisini hazırla | Nihal |
-| PK-5 | QR sayfası ve yönetim paneli ekran taslaklarını çiz | Esmanur |
-| PK-6 | FastAPI proje iskeletini kur ve PostgreSQL bağlantısını yap | Uğur |
+| PK-1 | Gereksinimleri ve kullanıcı rollerini belirle | Mısra |
+| PK-2 | GitHub deposunu ve Jira–GitHub bağlantısını kur | Mısra |
+| PK-3 | PostgreSQL şemasını oluştur | Nihal |
+| PK-4 | Pilot bölge için örnek veri hazırla | Nihal |
+| PK-5 | QR sayfası ve panel ekran taslaklarını çiz | Esmanur |
+| PK-6 | FastAPI iskeletini kur, veritabanına bağla | Uğur |
 
 ### Sprint 2 – Temel akış (QR → bildirim → veritabanı)
-
 | Görev | Açıklama | Sorumlu |
 |---|---|---|
-| PK-7 | Kap bilgisi ve son durumunu dönen GET /api/kap/{kod} servisini yaz | Uğur |
-| PK-8 | Boş/dolu/kırık/kirli bildirimini kaydeden POST servisini yaz | Uğur |
-| PK-9 | kap.html sayfasını mobil uyumlu dört butonla hazırla | Esmanur |
-| PK-10 | kap.html'i API'ye bağla ve bildirim sonrası teşekkür mesajı göster | Esmanur |
-| PK-11 | Her kap için QR görseli üreten qr_uret.py betiğini yaz | Nihal |
-| PK-12 | QR okut → bildirim → veritabanı akışını uçtan uca test et | Mısra |
+| PK-7 | Kap bilgisi servisi | Uğur |
+| PK-8 | Bildirim kaydetme servisi | Uğur |
+| PK-9 | kap.html'i mobil uyumlu butonlarla hazırla | Esmanur |
+| PK-10 | kap.html'i API'ye bağla | Esmanur |
+| PK-11 | QR üretim betiği | Nihal |
+| PK-12 | Uçtan uca test | Mısra |
 
 ### Sprint 3 – Roller ve belediye paneli
-
 | Görev | Açıklama | Sorumlu |
 |---|---|---|
-| PK-13 | Gönüllü kaydı ve JWT ile giriş servisini yaz | Uğur |
-| PK-14 | Panel servislerini yalnızca belediye rolüne açan yetki kontrolünü ekle | Uğur |
-| PK-15 | giris.html ve panel.html sayfalarını hazırla | Esmanur |
-| PK-16 | Panelde durum filtresini ve arıza listesini göster | Esmanur |
-| PK-17 | Arızayı "çözüldü" olarak kapatan PATCH servisini yaz | Uğur |
-| PK-18 | "Doldurdum" kaydını ve kabın durum hesaplamasını doğrula | Nihal |
+| PK-13 | Gönüllü kaydı ve JWT girişi | Uğur |
+| PK-14 | Panel servislerine yetki kontrolü | Uğur |
+| PK-15 | Giriş ve panel sayfaları | Esmanur |
+| PK-16 | Panelde filtre ve arıza listesi | Esmanur |
+| PK-17 | Arıza kapatma servisi | Uğur |
+| PK-18 | "Doldurdum" kaydı ve durum hesabı | Nihal |
 
 ### Sprint 4 – Tamamlama ve yayına alma
-
 | Görev | Açıklama | Sorumlu |
 |---|---|---|
-| PK-19 | Kapları Leaflet haritasında duruma göre renkli noktalarla göster | Esmanur |
-| PK-20 | 10 dakika spam kuralını ve 24 saat eskime kuralını uygula | Uğur |
-| PK-21 | pytest ile API testlerini yaz (404, 429, 401 durumları dahil) | Mısra |
-| PK-22 | Siteyi sunucuya yükle, alan adı ve HTTPS'i ayarla | Mısra |
-| PK-23 | Temsili QR etiketlerini hazırla (sunum için; sahaya gerçek kap konmuyor) | Nihal |
-| PK-24 | Sene sonu raporunu ve sunum videosunu hazırla | Mısra |
+| PK-19 | Harita (Leaflet) | Esmanur |
+| PK-20 | Spam ve eskime kuralları | Uğur |
+| PK-21 | pytest ile API testleri | Mısra |
+| PK-22 | Yayına alma (Render, HTTPS) | Mısra |
+| PK-23 | QR etiketlerini bas, sahaya yerleştir | Nihal |
+| PK-24 | Sene sonu raporu ve sunum | Mısra |
 
-### Ek görevler (proje sırasında eklendi)
+## 10. Çalışma kuralları
 
-| Görev | Açıklama | Alan |
+- `main` dalı her zaman çalışır durumda tutulacak.
+- Her görev kendi dalında yapılacak: `feature/PK-<numara>-<kisa-ad>`.
+- Her commit mesajı görev numarasıyla başlayacak: `PK-8 bildirim servisi eklendi`.
+- Pull request'leri lider inceleyip birleştirecek.
+- Herkes GitHub ve Jira'da aynı e-postayı kullanacak.
+- Haftada bir kısa toplantıda sprint durumu konuşulacak.
+
+## 11. Riskler ve önlemler
+
+| Risk | Etki | Önlem |
 |---|---|---|
-| PK-25 | Arıza bildirimine fotoğraf yükleme servisini yaz | Uğur |
-| PK-26 | Giriş yapmış gönüllünün bildirimlerini kendi hesabına kaydet ve geçmişini döndür | Uğur |
-| PK-27 | Sitenin tanıtım (giriş) sayfasını hazırla | Esmanur |
-| PK-28 | Gönüllü kayıt/giriş ekranını ve QR sayfasına fotoğraf seçmeyi ekle | Esmanur |
-| PK-29 | Kap ekleme/kaldırma ve deneme verisini temizleme betiği | Nihal |
-| PK-30 | Veritabanı yedekleme ve 30 günlük yenileme planı | Nihal |
-| PK-31 | Mama ve suyu ayrı takip et | Ortak (backend + frontend) |
-| PK-32 | Bölge istatistikleri servisi (GET /api/istatistik) | Uğur |
-| PK-33 | Bölge istatistikleri sayfası (istatistik.html) | Esmanur |
-| PK-34 | Rapor sorguları ve indeksler (db/raporlar.sql) | Nihal |
+| QR ile sahte/çok sayıda bildirim | Yanlış durum gösterilir | Cihaz başına 10 dk sınırı, iki kişi onayı ile öncelik |
+| Ücretsiz sunucunun uykuya geçmesi | İlk açılış yavaş | Sunumdan önce siteyi uyandırmak; gerçek kullanımda ücretli plan |
+| Ücretsiz veritabanının süresinin dolması | Veri kaybı | Sunum tarihine göre yeniden oluşturma, yedek alma |
+| QR etiketlerinin yıpranması | Okunamayan etiket | Laminasyonlu baskı, yılda bir yenileme |
+| Ekip içi iş yükü dengesizliği | Gecikme | Jira'da haftalık takip, görevlerin yeniden dağıtılması |
 
-Görevlerin güncel durumu (kimin tamamladığı dahil) `PROJE_DURUMU.md` dosyasında ve Jira'da.
+## 12. Başarı ölçütleri
 
-## 9. Git ve Jira Çalışma Kuralları
+- QR okutma ile bildirim tamamlanması 10 saniyenin altında.
+- Bildirimler haritada ve panelde en geç 30 saniye içinde görünür.
+- Otomatik testlerin tamamı geçer.
+- Pilot alanda en az [hedef] kap ile saha denemesi yapılır.
 
-- `main` dalına doğrudan commit atılmaz.
-- Her görev kendi dalında yapılır: `feature/PK-<numara>-<kisa-ad>`
-- Commit mesajı görev numarasıyla başlar: `PK-8 bildirim servisi eklendi`
-- Pull request başlığında görev numarası olur, lider onaylayınca birleştirilir.
-- Smart Commit örneği: `PK-8 #comment spam kontrolü eklendi #time 2h`
-- GitHub ve Jira hesaplarında aynı e-posta kullanılır.
+## 13. Maliyet ve kazanç modeli (tahmini)
 
-## 10. Kurulum
+**Maliyet kalemleri:** QR etiket baskısı, sunucu ve veritabanı (pilotta ücretsiz plan), isteğe bağlı alan adı, geliştirme emeği, kırık kap değişimi.
 
-```bash
-git clone https://github.com/<ekip>/patikap.git
-cd patikap/backend
-python -m venv venv
-venv\Scripts\activate            # macOS/Linux: source venv/bin/activate
-pip install -r requirements.txt
+**Kazanç ve sürdürülebilirlik:** belediyelere yıllık lisans, mama firmalarının kap sponsorluğu, gönüllülerden bağış, belediyeye boşa gidilen saha ziyaretlerinden tasarruf.
 
-copy .env.example .env           # macOS/Linux: cp .env.example .env  → içini düzenleyin
+## 14. Teslim edilecekler
 
-createdb patikap
-psql -d patikap -f ../db/schema.sql
-psql -d patikap -f ../db/ornek_veri.sql
-
-cd ..
-python scripts/yonetici_olustur.py   # belediye hesabı (şifre ekranda görünmez)
-cd backend
-uvicorn main:app --reload
-```
-
-Ardından: `http://localhost:8000/harita`, `http://localhost:8000/panel`, `http://localhost:8000/kap/HB-001`, `http://localhost:8000/docs`
-
-Testler (PostgreSQL gerekmez, geçici SQLite kullanır): `backend` klasöründe `pytest -q` → 43 test
-
-Proje klasör yapısı:
-
-```
-patikap/
-├── backend/
-│   ├── main.py            sayfa yönlendirmeleri ve uygulama
-│   ├── database.py        veritabanı bağlantısı
-│   ├── models.py          tablolar (SQLAlchemy)
-│   ├── schemas.py         istek/yanıt modelleri (Pydantic)
-│   ├── durum.py           kap durumu kuralları
-│   ├── auth.py            şifre özeti, JWT, yetki kontrolü
-│   ├── qr.py              QR etiketi üretimi
-│   ├── routers/           kap.py (herkese açık), giris.py, panel.py (belediye)
-│   └── tests/             pytest testleri
-├── frontend/
-│   ├── kap.html           QR sayfası
-│   ├── harita.html        herkese açık harita
-│   ├── panel.html         belediye paneli
-│   ├── css/  js/
-├── db/                    schema.sql, ornek_veri.sql
-├── scripts/               qr_uret.py, yonetici_olustur.py
-└── README.md
-```
-
-### Yayına alma (Render)
-
-Depodaki `render.yaml`, Render'da web servisini ve PostgreSQL veritabanını birlikte kurar.
-
-1. render.com'da GitHub hesabıyla oturum açın.
-2. **New → Blueprint** seçin, `patinokta-ekip` deposunu bağlayın.
-3. Sorulan iki değeri girin: `YONETICI_EMAIL` (belediye girişi e-postası) ve `YONETICI_SIFRE` (en az 8 karakter).
-4. **Apply** deyin. Birkaç dakika sonra site `https://patikap-xxxx.onrender.com` gibi bir adreste açılır.
-
-Uygulama ilk açılışta tabloları, İzmir pilot bölgelerini ve (`ORNEK_VERI=true` iken) 6 deneme kabını kendisi oluşturur; belediye hesabını da bu iki değerle açar. QR etiketleri Render'ın verdiği adresi otomatik kullanır.
-
-Ücretsiz planın sınırları: web servisi 15 dakika istek almazsa uykuya geçer ve ilk açılış yaklaşık 1 dakika sürer; ücretsiz veritabanı 30 gün sonra sona erer, sunumdan önce yenilenmelidir.
-
-## 11. Maliyet ve Kazanç Modeli
-
-**Maliyet kalemleri:** QR etiket baskısı (laminasyonlu), alan adı (yıllık), sunucu (aylık), geliştirme emeği, kırık kap değişimi. SSL (Let's Encrypt), Leaflet ve OpenStreetMap ücretsizdir.
-
-**Kazanç ve sürdürülebilirlik:**
-
-- Belediyelere yıllık lisans (pilot belediyeye ilk yıl ücretsiz)
-- Mama firmalarının kap sponsorluğu
-- QR sayfasından gönüllülere bağış
-- Belediyeye operasyonel tasarruf: boş kaba gidilmeyen saha ziyaretleri
+- Çalışan web sitesi (QR sayfası, harita, belediye paneli)
+- GitHub deposu ve README.md
+- Jira projesi (sprintler ve görevler)
+- Sene sonu raporu: başlık, amaç, kullanılan teknolojiler, hedef kitle, maliyet
+- Sunum ve demo videosu

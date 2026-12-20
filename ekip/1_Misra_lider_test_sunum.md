@@ -4,7 +4,7 @@
 | Dosya | Ne işe yarar |
 |---|---|
 | README.md | Projenin tam tanıtımı: amaç, teknolojiler, mimari, akış şemaları, API, maliyet |
-| PROJE_PLANI.md | Projenin başında yapılan plan: görev dağılımı, sprintler, kurallar |
+| patikap.md | Projenin başında yapılan plan: görev dağılımı, sprintler, kurallar |
 | PROJE_DURUMU.md | Ne bitti, ne kaldı listesi |
 | render.yaml | Siteyi Render'a kuran ayar dosyası (web servisi + PostgreSQL) |
 | backend/tests/test_kap.py | 43 otomatik test (bildirim, mama/su, spam kuralı, giriş, panel, fotoğraf) |
