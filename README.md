@@ -205,6 +205,7 @@ Canlı ve denenebilir belge: **https://patikap.onrender.com/docs** (Swagger; kim
 | GET | `/api/panel/rapor` | Belediye | Toplam, dolu, boş, bilinmiyor, açık arıza, kritik, son 24 saat |
 | GET | `/api/panel/bolgeler` | Belediye | Bölge bölge: kap, dolu, boş, mama/su bitmiş, açık arıza, kritik, son 7 gün bildirim ve doldurma, son bildirim |
 | GET / PATCH | `/api/panel/personel` | Belediye | Personel listesi / kayıtlı bir gönüllüye belediye yetkisi ver |
+| GET | `/api/panel/doldurma?gun=14&lokasyon_id=` | Belediye | Bölgelere ve günlere göre mama/su doldurma sayıları (grafikler) |
 | POST | `/api/panel/temizlik` | Belediye | Eski bildirimleri ve fotoğrafları temizle |
 | GET | `/api/panel/arizalar` | Belediye | Açık kırık/kirli bildirimleri, öncelikliler üstte |
 | PATCH | `/api/bildirim/{id}/coz` | Belediye | Arızayı (o kaptaki aynı türden tüm açık kayıtlarla) kapatır |
@@ -295,9 +296,10 @@ Jira proje anahtarı: **PK** · Sprint süresi: 2 hafta
 | PK-35 | Turkuaz–kahverengi tema ve mama kabı simgeli butonlar | Ortak (frontend) |
 | PK-36 | Belediye panelinde bölge istatistikleri (GET /api/panel/bolgeler) | Ortak (backend + frontend) |
 | PK-37 | Bölge istatistiklerini CSV (Excel) olarak indirme | Uğur |
-| PK-38 | Belediye panelinde bölge istatistikleri grafiği | Esmanur |
+| PK-38 | Belediye panelinde "şu an durum" grafiği (boş kap oranı, açık arıza) | Esmanur |
 | PK-39 | Panelden belediye personeli yetkisi verme | Ortak (backend + frontend) |
 | PK-40 | Yanlış alarm koruması, mama/su son doldurulma, veri temizliği | Ortak |
+| PK-41 | Belediye paneline mama/su doldurma grafikleri | Ortak (backend + frontend) |
 
 PK-32 ve PK-33 iptal edildi: bölge istatistikleri PK-36 ile belediye paneline eklendi.
 
@@ -335,7 +337,7 @@ uvicorn main:app --reload
 
 Ardından: `http://localhost:8000/harita`, `http://localhost:8000/panel`, `http://localhost:8000/kap/HB-001`, `http://localhost:8000/docs`
 
-Testler (PostgreSQL gerekmez, geçici SQLite kullanır): `backend` klasöründe `pytest -q` → 51 test
+Testler (PostgreSQL gerekmez, geçici SQLite kullanır): `backend` klasöründe `pytest -q` → 53 test
 
 Proje klasör yapısı:
 

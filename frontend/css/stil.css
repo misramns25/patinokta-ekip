@@ -113,3 +113,29 @@ tr.oncelikli td { background: #FBE7DA; }
 .personel-form input { flex: 1; min-width: 220px; }
 .personel-liste { margin: 10px 0 0; padding-left: 20px; }
 .dogrulanmadi { color: var(--soluk); font-style: italic; }
+
+/* PK-41: Mama/su doldurma grafikleri */
+.dg-filtre { display: flex; gap: 14px; flex-wrap: wrap; }
+.dg-filtre label { display: flex; align-items: center; gap: 8px; margin: 0; }
+.dg-filtre select { width: auto; }
+.dg-ozet { margin: 12px 0; font-size: 15px; }
+.dg-anahtar { display: flex; gap: 18px; font-size: 13px; color: var(--soluk); margin-bottom: 8px; }
+.dg-renk { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.dg-renk.mama, .dg-cubuk.mama, .dg-parca.mama { background: #A8714A; }
+.dg-renk.su, .dg-cubuk.su, .dg-parca.su { background: #1E9C97; }
+.dg-iki { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+@media (max-width: 900px) { .dg-iki { grid-template-columns: 1fr; } }
+.dg-iki h3 { font-size: 15px; margin: 0 0 10px; color: var(--kahve); }
+.dg-satir { display: grid; grid-template-columns: 170px 1fr; gap: 10px; align-items: center; margin-bottom: 10px; }
+.dg-ad { font-weight: 700; font-size: 13px; }
+.dg-cubuklar { display: grid; grid-template-columns: 1fr 52px; gap: 3px 8px; align-items: center; }
+.dg-cubuk-kutu { background: #F2EBE2; border-radius: 6px; height: 12px; overflow: hidden; }
+.dg-cubuk { height: 100%; border-radius: 6px; min-width: 2px; }
+.dg-sayi { font-size: 12px; color: var(--soluk); }
+.dg-sutunlar { display: flex; align-items: flex-end; gap: 4px; height: 190px; border-bottom: 2px solid var(--cizgi); padding-top: 4px; }
+.dg-gun { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; min-width: 0; }
+.dg-gun-toplam { font-size: 11px; color: var(--soluk); height: 14px; }
+.dg-yigin { flex: 1; width: 100%; max-width: 26px; display: flex; flex-direction: column; justify-content: flex-end; }
+.dg-parca { width: 100%; }
+.dg-parca.su { border-radius: 4px 4px 0 0; }
+.dg-gun-ad { font-size: 10px; color: var(--soluk); height: 14px; white-space: nowrap; margin-bottom: -18px; }

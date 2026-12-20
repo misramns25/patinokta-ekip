@@ -1,7 +1,7 @@
 """Yalnızca belediye personeline açık uçlar."""
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import distinct, func, select
 from sqlalchemy.orm import Session
 
@@ -10,7 +10,7 @@ from database import get_db
 from durum import ARIZA_TURLERI, kap_durumu
 from models import Bildirim, Kap, Kullanici, Lokasyon, simdi_utc
 from routers.kap import kap_ozet
-from schemas import ArizaKaydi, BolgeRaporu, KapEkle, KapOzet, PersonelIstek, PersonelKaydi, Rapor
+from schemas import ArizaKaydi, BolgeDoldurma, BolgeRaporu, DoldurmaIstatistigi, GunlukDoldurma, KapEkle, KapOzet, PersonelIstek, PersonelKaydi, Rapor
 
 router = APIRouter(prefix="/api", tags=["belediye paneli"], dependencies=[Depends(belediye_gerekli)])
 
@@ -163,3 +163,36 @@ def temizlik(db: Session = Depends(get_db)):
     Site her açıldığında da kendiliğinden çalışır."""
     from temizlik import eski_verileri_temizle
     return eski_verileri_temizle(db).sozluk()
+
+
+# ---------- PK-41: Mama/su doldurma istatistikleri (grafikler için) ----------
+@router.get("/panel/doldurma", response_model=DoldurmaIstatistigi, summary="Bölgelere ve günlere göre mama/su doldurma sayıları")
+def doldurma_istatistigi(
+    gun: int = Query(14, ge=1, le=90, description="Kaç günlük veri"),
+    lokasyon_id: int | None = Query(None, description="Yalnızca bu bölge (boşsa hepsi)"),
+    db: Session = Depends(get_db),
+):
+    """"Doldurdum" bildirimlerinden hesaplanır. İçeriği yazılmamış eski kayıtlar (yalnız mama ya da
+    yalnız su kabı) kabın türüne göre sayılır."""
+    bugun = simdi_utc().date()
+    baslangic = bugun - timedelta(days=gun - 1)
+    sorgu = (select(Bildirim.tarih, Bildirim.icerik, Kap.tur, Lokasyon.id, Lokasyon.ad)
+             .join(Kap, Kap.id == Bildirim.kap_id).join(Lokasyon, Lokasyon.id == Kap.lokasyon_id)
+             .where(Bildirim.tur == "dolduruldu", Bildirim.tarih >= datetime.combine(baslangic, time.min)))
+    if lokasyon_id is not None:
+        sorgu = sorgu.where(Lokasyon.id == lokasyon_id)
+
+    bolgeler = {l.ad: {"mama": 0, "su": 0} for l in db.scalars(select(Lokasyon).order_by(Lokasyon.id))
+                if lokasyon_id is None or l.id == lokasyon_id}
+    gunluk = {(baslangic + timedelta(days=i)).isoformat(): {"mama": 0, "su": 0} for i in range(gun)}
+    for tarih, icerik, kap_turu, _lid, bolge_adi in db.execute(sorgu):
+        icerik = icerik or ("su" if kap_turu == "su" else "mama")
+        bolgeler[bolge_adi][icerik] += 1
+        anahtar = tarih.date().isoformat()
+        if anahtar in gunluk:
+            gunluk[anahtar][icerik] += 1
+    return DoldurmaIstatistigi(
+        gun_sayisi=gun,
+        bolgeler=[BolgeDoldurma(bolge=ad, **s) for ad, s in bolgeler.items()],
+        gunluk=[GunlukDoldurma(gun=g, **s) for g, s in gunluk.items()],
+    )

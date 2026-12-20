@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="/static/css/stil.css?v=39">
+  <link rel="stylesheet" href="/static/css/stil.css?v=41">
 </head>
 <body>
   <header class="ust">
@@ -46,6 +46,18 @@
           <tbody id="bolge-raporu"><tr><td colspan="11">Yükleniyor…</td></tr></tbody>
         </table>
       </div>
+    </section>
+
+    <section class="kart">
+      <h2>Mama ve su doldurma</h2>
+      <div class="dg-filtre">
+        <label>Dönem
+          <select id="dg-donem"><option value="7">Son 7 gün</option><option value="14" selected>Son 14 gün</option><option value="30">Son 30 gün</option></select>
+        </label>
+        <label>Bölge <select id="dg-bolge"><option value="">Tüm bölgeler</option></select></label>
+      </div>
+      <p id="dg-ozet" class="dg-ozet"></p>
+      <div id="doldurma-grafik">Yükleniyor…</div>
     </section>
 
     <section class="kart">
@@ -113,6 +125,7 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="/static/js/ortak.js?v=35"></script>
-  <script src="/static/js/panel.js?v=39"></script>
+  <script src="/static/js/doldurma.js?v=41"></script>
+  <script src="/static/js/panel.js?v=41"></script>
 </body>
 </html>

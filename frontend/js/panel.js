@@ -69,6 +69,8 @@ async function panelAc() {
     bolgeler = await apiGetir("/api/lokasyonlar");
     $("bolge").innerHTML = bolgeler.map((b) => `<option value="${b.id}">${esc(b.ad)} (${esc(b.kod_on)})</option>`).join("");
   }
+  doldurmaFiltreleriKur(bolgeler);
+  doldurmaGrafikleriYukle();
   haritaKur();
   arizalariYukle();
   listeYukle();

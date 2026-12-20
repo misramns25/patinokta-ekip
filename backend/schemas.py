@@ -149,6 +149,25 @@ class BolgeRaporu(BaseModel):
     son_bildirim: datetime | None = None
 
 
+class BolgeDoldurma(BaseModel):
+    """PK-41: Bir bölgenin seçilen dönemdeki mama/su doldurma sayıları."""
+    bolge: str
+    mama: int
+    su: int
+
+
+class GunlukDoldurma(BaseModel):
+    gun: str          # YYYY-MM-DD (UTC)
+    mama: int
+    su: int
+
+
+class DoldurmaIstatistigi(BaseModel):
+    gun_sayisi: int
+    bolgeler: list[BolgeDoldurma]
+    gunluk: list[GunlukDoldurma]
+
+
 class PersonelIstek(BaseModel):
     """PK-39: Kayıtlı bir gönüllüye belediye yetkisi ver ya da geri al."""
     email: EmailStr

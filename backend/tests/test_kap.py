@@ -478,3 +478,23 @@ def test_temizlik_yalnizca_belediye():
     assert istemci().post("/api/panel/temizlik").status_code == 401
     r = istemci().post("/api/panel/temizlik", headers=belediye_basligi())
     assert r.status_code == 200 and set(r.json()) == {"silinen_doluluk", "silinen_ariza", "silinen_foto"}
+
+
+# ---------- PK-41: doldurma grafikleri ----------
+def test_doldurma_istatistigi_bolge_ve_gun():
+    bildir("HB-001", "dolduruldu", "1.1.1.1")          # mama kabı
+    bildir("HB-002", "dolduruldu", "2.2.2.2")          # su kabı
+    bildir("HB-001", "dolduruldu", "3.3.3.3")
+    with SessionLocal() as db:                         # 20 gün önceki kayıt 14 günlük grafiğe girmez
+        db.add(Bildirim(kap_id=1, tur="dolduruldu", icerik="mama", cihaz_izi="x", tarih=simdi_utc() - timedelta(days=20)))
+        db.commit()
+    v = istemci().get("/api/panel/doldurma", headers=belediye_basligi()).json()
+    hb = next(b for b in v["bolgeler"] if b["bolge"].startswith("Buca"))
+    assert (hb["mama"], hb["su"]) == (2, 1)
+    assert len(v["gunluk"]) == 14 and v["gunluk"][-1] == {"gun": simdi_utc().date().isoformat(), "mama": 2, "su": 1}
+    v30 = istemci().get("/api/panel/doldurma?gun=30&lokasyon_id=1", headers=belediye_basligi()).json()
+    assert len(v30["bolgeler"]) == 1 and v30["bolgeler"][0]["mama"] == 3
+
+
+def test_doldurma_istatistigi_yalnizca_belediye():
+    assert istemci().get("/api/panel/doldurma").status_code == 401
