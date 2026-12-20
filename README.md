@@ -4,6 +4,8 @@
 
 **Proje yönetimi:** [Jira – PatiKap (PK)](https://misramns25.atlassian.net/jira/software/projects/PK/boards/34/backlog) · **Kod:** [GitHub – patinokta-ekip](https://github.com/misramns25/patinokta-ekip)
 
+**Projenin ana belgesi:** [`patikap.md`](patikap.md) (bu dosyanın aynısı; ders teslimi için)
+
 **Sayfalar:** `/kap/HB-001` (QR sayfası) · `/harita` (herkese açık harita) · `/panel` (belediye paneli) · `/docs` (API belgesi)
 
 ## İçindekiler
@@ -216,7 +218,7 @@ Kabın anlık durumu ayrı bir sütunda tutulmaz; `backend/durum.py` bildirimler
 |---|---|---|
 | Mısra Mansuroğlu | Ekip lideri, test, sunum | Jira sprintleri, GitHub düzeni, PR onayı, testler, yayına alma, rapor ve sunum |
 | Uğur | Backend | FastAPI servisleri, JWT, iş kuralları |
-| Nihal | Veritabanı | PostgreSQL şeması, örnek veri, QR betiği, saha kurulumu |
+| Nihal | Veritabanı | PostgreSQL şeması, örnek veri, QR betiği, temsili QR etiketleri, yedekleme |
 | Esmanur | Frontend | QR sayfası, giriş ekranı, panel, harita |
 
 ## 8. Sprint Planı ve Jira Görevleri
@@ -264,8 +266,25 @@ Jira proje anahtarı: **PK** · Sprint süresi: 2 hafta
 | PK-20 | 10 dakika spam kuralını ve 24 saat eskime kuralını uygula | Uğur |
 | PK-21 | pytest ile API testlerini yaz (404, 429, 401 durumları dahil) | Mısra |
 | PK-22 | Siteyi sunucuya yükle, alan adı ve HTTPS'i ayarla | Mısra |
-| PK-23 | QR etiketlerini bas, kaplara yerleştir ve sahada test et | Nihal |
+| PK-23 | Temsili QR etiketlerini hazırla (sunum için; sahaya gerçek kap konmuyor) | Nihal |
 | PK-24 | Sene sonu raporunu ve sunum videosunu hazırla | Mısra |
+
+### Ek görevler (proje sırasında eklendi)
+
+| Görev | Açıklama | Alan |
+|---|---|---|
+| PK-25 | Arıza bildirimine fotoğraf yükleme servisini yaz | Uğur |
+| PK-26 | Giriş yapmış gönüllünün bildirimlerini kendi hesabına kaydet ve geçmişini döndür | Uğur |
+| PK-27 | Sitenin tanıtım (giriş) sayfasını hazırla | Esmanur |
+| PK-28 | Gönüllü kayıt/giriş ekranını ve QR sayfasına fotoğraf seçmeyi ekle | Esmanur |
+| PK-29 | Kap ekleme/kaldırma ve deneme verisini temizleme betiği | Nihal |
+| PK-30 | Veritabanı yedekleme ve 30 günlük yenileme planı | Nihal |
+| PK-31 | Mama ve suyu ayrı takip et | Ortak (backend + frontend) |
+| PK-32 | Bölge istatistikleri servisi (GET /api/istatistik) | Uğur |
+| PK-33 | Bölge istatistikleri sayfası (istatistik.html) | Esmanur |
+| PK-34 | Rapor sorguları ve indeksler (db/raporlar.sql) | Nihal |
+
+Görevlerin güncel durumu (kimin tamamladığı dahil) `PROJE_DURUMU.md` dosyasında ve Jira'da.
 
 ## 9. Git ve Jira Çalışma Kuralları
 
@@ -299,7 +318,7 @@ uvicorn main:app --reload
 
 Ardından: `http://localhost:8000/harita`, `http://localhost:8000/panel`, `http://localhost:8000/kap/HB-001`, `http://localhost:8000/docs`
 
-Testler (PostgreSQL gerekmez, geçici SQLite kullanır): `backend` klasöründe `pytest -v`
+Testler (PostgreSQL gerekmez, geçici SQLite kullanır): `backend` klasöründe `pytest -q` → 43 test
 
 Proje klasör yapısı:
 
