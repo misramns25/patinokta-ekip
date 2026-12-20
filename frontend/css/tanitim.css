@@ -16,10 +16,15 @@ a.btn { display: inline-block; text-decoration: none; }
 /* PK-46: Marka yüzü – kedi maskotu */
 .kahraman-ic { display: grid; grid-template-columns: 1fr 520px; column-gap: 28px; row-gap: 0; align-items: center; align-content: center; max-width: 1120px; }
 .kahraman-ic > * { grid-column: 1; }
-.kahraman-ic > .kahraman-maskot { grid-column: 2; grid-row: 1 / span 3; width: 520px; }
+.kahraman-ic { grid-template-rows: 1fr auto auto auto 1fr; }
+.kahraman-ic > h2 { grid-row: 2; }
+.kahraman-ic > p { grid-row: 3; }
+.kahraman-ic > .kahraman-butonlar { grid-row: 4; }
+.kahraman-ic > .kahraman-maskot { grid-column: 2; grid-row: 1 / 6; width: 520px; }
 @media (max-width: 1100px) and (min-width: 761px) { .kahraman-ic { grid-template-columns: 1fr 400px; } .kahraman-ic > .kahraman-maskot { width: 400px; } }
 @media (max-width: 760px) {
-  .kahraman-ic { grid-template-columns: 1fr; }
+  .kahraman-ic { grid-template-columns: 1fr; grid-template-rows: none; }
+  .kahraman-ic > h2, .kahraman-ic > p, .kahraman-ic > .kahraman-butonlar { grid-row: auto; }
   .kahraman-ic > .kahraman-maskot { grid-column: 1; grid-row: auto; width: 100%; max-width: 420px; margin: 0 auto; }
 }
 .kahraman h2 { margin: 0 0 14px; font-size: clamp(24px, 4.5vw, 38px); line-height: 1.2; }
