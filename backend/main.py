@@ -54,10 +54,14 @@ POST /api/kap/HB-003/bildirim
 | 401 | Giriş yapılmamış ya da token süresi dolmuş |
 | 403 | Bu işlem için yetki yok (örneğin gönüllü panel verisini istedi) |
 | 404 | Kap bulunamadı |
+| 409 | Aynı kişi aynı açık arızayı tekrar bildirdi ya da arızanın zaten fotoğrafı var |
 | 429 | Aynı kişi aynı kabın aynı içeriği için 10 dakika içinde tekrar bildirdi |
 
 Eskime kuralı: 24 saatten eski "dolu" bilgisi "bilinmiyor" sayılır; 48 saattir bildirim
 gelmeyen kap "kritik" olur.
+
+Tekrar kuralı: aynı içerik için aynı doluluk durumu 30 dakika içinde ikinci kez kaydedilmez,
+2 kişiyle doğrulanmış arızaya yeni kayıt açılmaz. Bu durumlarda yanıt `"kaydedildi": false` olur.
 """
 
 ETIKETLER = [

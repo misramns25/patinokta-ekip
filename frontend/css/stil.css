@@ -151,3 +151,20 @@ tr.oncelikli td { background: #FBE7DA; }
 .foto-pencere { border: 0; border-radius: 18px; padding: 14px; max-width: min(92vw, 900px); background: var(--kart); }
 .foto-pencere::backdrop { background: rgba(58, 36, 23, .65); }
 .foto-pencere img { display: block; max-width: 100%; max-height: 75vh; border-radius: 12px; margin-bottom: 12px; }
+
+/* PK-44: Gönüllü – yakınımdaki kaplar */
+.yakin-arac { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.yakin-arac select { width: auto; flex: 1; min-width: 160px; }
+.yakin-onay { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; }
+.yakin-onay input { width: auto; }
+.yakin-harita { height: 300px; border-radius: 14px; border: 1px solid var(--cizgi); margin: 10px 0 14px; }
+.yakin-liste { display: grid; gap: 10px; }
+.yakin-kap { border: 1px solid var(--cizgi); border-radius: 14px; padding: 12px 14px; background: #fff; }
+.yakin-kap.ilgi { border-left: 6px solid #E8A317; }
+.yakin-ust { display: flex; align-items: center; gap: 8px; }
+.yakin-rozet { background: var(--vurgu); color: var(--zemin); font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 10px; }
+.yakin-mesafe { margin-left: auto; font-weight: 700; color: var(--kahve); }
+.yakin-yer { margin: 4px 0 0; font-size: 13px; color: var(--soluk); }
+.yakin-durum { margin: 6px 0 8px; font-size: 14px; }
+.yakin-dugmeler { display: flex; gap: 8px; flex-wrap: wrap; }
+a.btn { display: inline-block; text-decoration: none; }

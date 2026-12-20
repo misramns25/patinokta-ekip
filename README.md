@@ -306,6 +306,7 @@ Jira proje anahtarı: **PK** · Sprint süresi: 2 hafta
 | PK-41 | Belediye paneline mama/su doldurma grafikleri | Ortak (backend + frontend) |
 | PK-42 | Şifremi unuttum: sıfırlama bağlantısı ve yönetici kurtarma | Ortak (backend + frontend) |
 | PK-43 | Arıza fotoğrafı panelde, fotoğraf sınırı, tekrar eden bildirimlerin engellenmesi | Ortak (backend + frontend) |
+| PK-44 | Gönüllü: giriş sonrası yakınımdaki kaplar haritası, yol tarifi | Ortak (frontend) |
 
 PK-32 ve PK-33 iptal edildi: bölge istatistikleri PK-36 ile belediye paneline eklendi.
 
