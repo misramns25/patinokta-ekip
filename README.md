@@ -207,6 +207,8 @@ Canlı ve denenebilir belge: **https://patikap.onrender.com/docs** (Swagger; kim
 | GET / PATCH | `/api/panel/personel` | Belediye | Personel listesi / kayıtlı bir gönüllüye belediye yetkisi ver |
 | GET | `/api/panel/doldurma?gun=14&lokasyon_id=` | Belediye | Bölgelere ve günlere göre mama/su doldurma sayıları (grafikler) |
 | POST | `/api/panel/sifre-baglantisi` | Belediye | Şifresini unutan kişi için 1 saatlik sıfırlama bağlantısı |
+| PUT | `/api/auth/ben/takip` | Gönüllü | Takip ettiğim bölgeyi kaydet / bırak |
+| GET | `/api/auth/ben/katki` | Gönüllü | Katkılarım: bu ayki doldurma, kontrol, arıza, gün serisi |
 | POST | `/api/auth/sifre-yenile` | Bağlantıyı alan kişi | Bağlantıdaki anahtarla yeni şifre belirle |
 | POST | `/api/panel/temizlik` | Belediye | Eski bildirimleri ve fotoğrafları temizle |
 | GET | `/api/panel/arizalar` | Belediye | Açık kırık/kirli bildirimleri, öncelikliler üstte |
@@ -307,6 +309,7 @@ Jira proje anahtarı: **PK** · Sprint süresi: 2 hafta
 | PK-42 | Şifremi unuttum: sıfırlama bağlantısı ve yönetici kurtarma | Ortak (backend + frontend) |
 | PK-43 | Arıza fotoğrafı panelde, fotoğraf sınırı, tekrar eden bildirimlerin engellenmesi | Ortak (backend + frontend) |
 | PK-44 | Gönüllü: giriş sonrası yakınımdaki kaplar haritası, yol tarifi | Ortak (frontend) |
+| PK-45 | Düzenli gönüllüler: takip edilen bölge, katkılarım, bugün kimse bakmadı uyarısı | Ortak (backend + frontend) |
 
 PK-32 ve PK-33 iptal edildi: bölge istatistikleri PK-36 ile belediye paneline eklendi.
 
@@ -344,7 +347,7 @@ uvicorn main:app --reload
 
 Ardından: `http://localhost:8000/harita`, `http://localhost:8000/panel`, `http://localhost:8000/kap/HB-001`, `http://localhost:8000/docs`
 
-Testler (PostgreSQL gerekmez, geçici SQLite kullanır): `backend` klasöründe `pytest -q` → 58 test
+Testler (PostgreSQL gerekmez, geçici SQLite kullanır): `backend` klasöründe `pytest -q` → 60 test
 
 Proje klasör yapısı:
 

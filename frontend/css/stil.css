@@ -168,3 +168,12 @@ tr.oncelikli td { background: #FBE7DA; }
 .yakin-durum { margin: 6px 0 8px; font-size: 14px; }
 .yakin-dugmeler { display: flex; gap: 8px; flex-wrap: wrap; }
 a.btn { display: inline-block; text-decoration: none; }
+
+/* PK-45: Düzenli gönüllüler */
+.bakilmadi { background: #FBE7DA; border-left: 6px solid #E8A317; border-radius: 14px; padding: 12px 14px; color: #6B3410; line-height: 1.6; }
+.bakilmadi a { color: #6B3410; font-weight: 700; }
+.bakilmadi .btn { margin-left: 6px; }
+.katki-ozet { margin: 0 0 12px; }
+.takip-satir { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.takip-satir label { margin: 0; }
+.takip-satir select { width: auto; flex: 1; min-width: 160px; }

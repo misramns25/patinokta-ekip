@@ -42,6 +42,11 @@ def sutunlari_guncelle() -> None:
         with engine.begin() as baglanti:
             baglanti.execute(text("ALTER TABLE bildirim ADD COLUMN icerik VARCHAR(5)"))
         log.info("bildirim.icerik sütunu eklendi")
+    kullanici_sutunlari = {s["name"] for s in inspect(engine).get_columns("kullanici")}
+    if "takip_lokasyon_id" not in kullanici_sutunlari:   # PK-45
+        with engine.begin() as baglanti:
+            baglanti.execute(text("ALTER TABLE kullanici ADD COLUMN takip_lokasyon_id INTEGER REFERENCES lokasyon(id)"))
+        log.info("kullanici.takip_lokasyon_id sütunu eklendi")
 
 
 def hazirla() -> None:

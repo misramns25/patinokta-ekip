@@ -122,6 +122,24 @@ class KullaniciBilgi(BaseModel):
     email: str
     rol: str
     bildirim_sayisi: int
+    takip_lokasyon_id: int | None = None     # PK-45
+
+
+class TakipIstek(BaseModel):
+    lokasyon_id: int | None = None           # None: takibi bırak
+
+
+class Katki(BaseModel):
+    """PK-45: Gönüllünün katkı özeti."""
+    bu_ay_doldurma: int
+    bu_ay_mama: int
+    bu_ay_su: int
+    bu_ay_kontrol: int        # dolu / boş bildirimi
+    bu_ay_ariza: int          # kırık / kirli bildirimi
+    bu_ay_kap: int            # bu ay ilgilendiği farklı kap sayısı
+    toplam_doldurma: int
+    son_7_gun: int
+    gun_serisi: int           # üst üste katkı yaptığı gün sayısı (bugün ya da dünden geriye)
 
 
 class BenimBildirimim(BaseModel):

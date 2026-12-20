@@ -46,6 +46,8 @@ class Kullanici(Base):
     email: Mapped[str] = mapped_column(String(150), unique=True)
     sifre_hash: Mapped[str] = mapped_column(String(255))
     rol: Mapped[str] = mapped_column(String(20))  # gonullu | belediye
+    # PK-45: Gönüllünün takip ettiği bölge (girişte önce bu bölge gösterilir)
+    takip_lokasyon_id: Mapped[int | None] = mapped_column(ForeignKey("lokasyon.id"), nullable=True)
 
 
 class Bildirim(Base):

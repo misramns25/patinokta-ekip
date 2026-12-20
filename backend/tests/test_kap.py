@@ -576,3 +576,31 @@ def test_ayni_arizaya_tek_fotograf():
     satir = istemci().get("/api/panel/arizalar", headers=belediye_basligi()).json()[0]
     assert satir["foto_idler"] == [b1]
     assert istemci().get(f"/api/bildirim/{b1}/foto", headers=belediye_basligi()).status_code == 200
+
+
+# ---------- PK-45: Takip edilen bölge ve katkılarım ----------
+def test_takip_bolgesi_secilir_ve_birakilir():
+    g = gonullu_basligi()
+    assert istemci().get("/api/auth/ben", headers=g).json()["takip_lokasyon_id"] is None
+    assert istemci().put("/api/auth/ben/takip", json={"lokasyon_id": 2}, headers=g).json()["takip_lokasyon_id"] == 2
+    assert istemci().get("/api/auth/ben", headers=g).json()["takip_lokasyon_id"] == 2
+    assert istemci().put("/api/auth/ben/takip", json={"lokasyon_id": 99}, headers=g).status_code == 404
+    assert istemci().put("/api/auth/ben/takip", json={"lokasyon_id": None}, headers=g).json()["takip_lokasyon_id"] is None
+    assert istemci().put("/api/auth/ben/takip", json={"lokasyon_id": 1}).status_code == 401
+
+
+def test_katkilarim():
+    g = gonullu_basligi()
+    istemci("1.1.1.1").post("/api/kap/HB-001/bildirim", json={"tur": "dolduruldu"}, headers=g)
+    istemci("1.1.1.1").post("/api/kap/HB-002/bildirim", json={"tur": "bos"}, headers=g)
+    istemci("1.1.1.1").post("/api/kap/HB-002/bildirim", json={"tur": "kirik"}, headers=g)
+    istemci("5.5.5.5").post("/api/kap/HB-002/bildirim", json={"tur": "dolduruldu"})   # anonim, sayılmaz
+    with SessionLocal() as db:                       # dün de katkı yapmış
+        kid = db.scalar(select(Kullanici.id).where(Kullanici.email == "gonullu@test.com"))
+        db.add(Bildirim(kap_id=1, tur="dolu", icerik="mama", cihaz_izi="z", kullanici_id=kid,
+                        tarih=simdi_utc() - timedelta(days=1)))
+        db.commit()
+    k = istemci().get("/api/auth/ben/katki", headers=g).json()
+    assert (k["toplam_doldurma"], k["bu_ay_mama"], k["bu_ay_su"]) == (1, 1, 0)
+    assert k["son_7_gun"] == 4 and k["gun_serisi"] == 2
+    assert k["bu_ay_ariza"] == 1

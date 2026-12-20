@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-  <link rel="stylesheet" href="/static/css/stil.css?v=44">
+  <link rel="stylesheet" href="/static/css/stil.css?v=45">
   <style>
     .sekmeler { display: flex; gap: 8px; margin-bottom: 8px; }
     .sekmeler button { flex: 1; }
@@ -55,15 +55,28 @@
 
     <!-- HESABIM -->
     <section id="hesap" class="gizli">
+      <!-- PK-45: Bugün kimse bakmadı uyarısı -->
+      <div id="bakilmadi" class="bakilmadi gizli" role="status"></div>
       <div class="kart">
         <h2 id="merhaba">Merhaba</h2>
         <p class="bos-durum" id="ozet"></p>
         <p>Bir kabın QR kodunu okuttuğunda bildirimlerin bu hesaba yazılır.</p>
       </div>
+      <!-- PK-45: Katkılarım -->
+      <div class="kart">
+        <h2>Katkılarım</h2>
+        <p id="katki-ozet" class="katki-ozet"></p>
+        <div id="katki" class="sayilar"></div>
+      </div>
       <!-- PK-44: Yakınımdaki kaplar -->
       <div class="kart">
         <h2>Yakınımdaki kaplar</h2>
         <p class="bos-durum">Sana en yakın kapları ve hangisinin ilgi beklediğini gör; yol tarifini açıp git, doldur ya da kontrol et.</p>
+        <div class="takip-satir">
+          <label for="takip-bolge">⭐ Takip ettiğim bölge</label>
+          <select id="takip-bolge"><option value="">Seçilmedi</option></select>
+          <span id="takip-mesaj" class="bos-durum" role="status"></span>
+        </div>
         <div class="yakin-arac">
           <button id="yakin-konum" class="btn" type="button">📍 Konumumu bul</button>
           <select id="yakin-bolge" aria-label="Bölge"><option value="">Tüm bölgeler</option></select>
@@ -87,7 +100,7 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="/static/js/ortak.js?v=44"></script>
-  <script src="/static/js/yakin.js?v=44"></script>
+  <script src="/static/js/yakin.js?v=45"></script>
   <script>
     // PK-28: Gönüllü kayıt/giriş ve geçmiş
     const $ = (id) => document.getElementById(id);
@@ -135,6 +148,26 @@
       $("form-kart").classList.remove("gizli");
     };
 
+    let gonulluBilgisi = null;
+
+    // PK-45: Katkılarım
+    async function katkiYukle() {
+      try {
+        const k = await apiGetir("/api/auth/ben/katki", { headers: { Authorization: `Bearer ${gonulluToken()}` } });
+        const kutular = [
+          ["🥣", k.bu_ay_doldurma, "Bu ay doldurma"], ["🍖", k.bu_ay_mama, "Mama"], ["💧", k.bu_ay_su, "Su"],
+          ["👀", k.bu_ay_kontrol, "Kontrol"], ["⚠️", k.bu_ay_ariza, "Arıza bildirimi"], ["📍", k.bu_ay_kap, "Farklı kap"],
+        ];
+        $("katki").innerHTML = kutular.map(([s, n, ad]) => `<div class="sayi"><strong>${s} ${n}</strong><span>${ad}</span></div>`).join("");
+        let ozet = k.bu_ay_doldurma || k.bu_ay_kontrol
+          ? `Bu ay ${k.bu_ay_kap} farklı kaba ilgi gösterdin; ${k.bu_ay_doldurma} kez doldurdun, ${k.bu_ay_kontrol} kez kontrol ettin. Teşekkürler! 🐾`
+          : "Bu ay henüz katkın yok. Aşağıdaki yakın kaplardan biriyle başlayabilirsin.";
+        if (k.gun_serisi >= 2) ozet += ` 🔥 ${k.gun_serisi} gündür üst üste katkı yapıyorsun.`;
+        ozet += ` Toplam ${k.toplam_doldurma} doldurma.`;
+        $("katki-ozet").textContent = ozet;
+      } catch { /* özet gelmezse kart boş kalır */ }
+    }
+
     async function hesapAc() {
       const yetki = { headers: { Authorization: `Bearer ${gonulluToken()}` } };
       try {
@@ -143,6 +176,7 @@
           apiGetir("/api/auth/ben/bildirimler", yetki),
         ]);
         $("merhaba").textContent = `Merhaba, ${ben.ad} 👋`;
+        gonulluBilgisi = ben;   // PK-45
         $("ozet").textContent = `${ben.bildirim_sayisi} bildirim yaptın.`;
         $("gecmis").innerHTML = gecmis.length
           ? gecmis.map((g) => `<tr>
@@ -155,6 +189,7 @@
         $("hesap").classList.remove("gizli");
         $("cikis").classList.remove("gizli");
         yakinKaplariAc();   // PK-44
+        katkiYukle();       // PK-45
       } catch {
         gonulluTokenKaydet("");   // süresi dolmuş token
       }

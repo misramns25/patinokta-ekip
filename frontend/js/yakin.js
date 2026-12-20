@@ -123,6 +123,18 @@ async function yakinKaplariAc() {
     const secim = document.getElementById("yakin-bolge");
     secim.innerHTML = `<option value="">Tüm bölgeler</option>` +
       bolgeler.map((b) => `<option value="${b.id}">${esc(b.ad)}</option>`).join("");
+    // PK-45: Takip edilen bölge
+    const takip = document.getElementById("takip-bolge");
+    takip.innerHTML = `<option value="">Seçilmedi</option>` +
+      bolgeler.map((b) => `<option value="${b.id}">${esc(b.ad)}</option>`).join("");
+    const takipId = (typeof gonulluBilgisi !== "undefined" && gonulluBilgisi) ? gonulluBilgisi.takip_lokasyon_id : null;
+    if (takipId) {
+      takip.value = String(takipId);
+      secim.value = String(takipId);
+      const b = bolgeler.find((x) => x.id === takipId);
+      if (b && b.enlem != null) yakin.harita.setView([b.enlem, b.boylam], 15);
+    }
+    bakilmayanlariGoster(takipId);
     yakinCiz();
     setTimeout(() => yakin.harita.invalidateSize(), 50);   // gizli bölümden açılınca harita boyutunu düzelt
   } catch {
@@ -137,3 +149,52 @@ document.getElementById("yakin-bolge").addEventListener("change", (e) => {
   yakinCiz();
 });
 document.getElementById("yakin-ilgi").addEventListener("change", yakinCiz);
+
+
+// PK-45: Takip ettiğim bölge – seçim hesaba kaydedilir, her girişte önce bu bölge açılır
+async function takipKaydet() {
+  const deger = document.getElementById("takip-bolge").value;
+  const mesaj = document.getElementById("takip-mesaj");
+  try {
+    const ben = await apiGetir("/api/auth/ben/takip", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${gonulluToken()}` },
+      body: JSON.stringify({ lokasyon_id: deger ? Number(deger) : null }),
+    });
+    if (typeof gonulluBilgisi !== "undefined") gonulluBilgisi = ben;
+    mesaj.textContent = deger ? "Kaydedildi" : "Takip bırakıldı";
+    if (deger) {
+      document.getElementById("yakin-bolge").value = deger;
+      document.getElementById("yakin-bolge").dispatchEvent(new Event("change"));
+    }
+    bakilmayanlariGoster(ben.takip_lokasyon_id);
+  } catch (e) {
+    mesaj.textContent = e.message;
+  }
+}
+document.getElementById("takip-bolge").addEventListener("change", takipKaydet);
+
+// PK-45: "Bugün kimse bakmadı" – 24 saattir bildirim gelmeyen kaplar (takip bölgesinde ya da her yerde)
+const BAKILMADI_SURE = 24 * 60 * 60 * 1000;
+function bakilmayanlariGoster(takipId) {
+  const kutu = document.getElementById("bakilmadi");
+  const simdi = Date.now();
+  const bakilmayan = yakin.kaplar.filter((k) =>
+    (!takipId || k.lokasyon_id === takipId) &&
+    (!k.son_bildirim || simdi - tarihCoz(k.son_bildirim).getTime() > BAKILMADI_SURE));
+  if (!bakilmayan.length) {
+    kutu.classList.add("gizli");
+    return;
+  }
+  const yer = takipId ? `Takip ettiğin bölgede (${esc(yakin.bolgeler.find((b) => b.id === takipId)?.ad || "")})` : "Bütün bölgelerde";
+  const kodlar = bakilmayan.slice(0, 5).map((k) => `<a href="/kap/${encodeURIComponent(k.kod)}">${esc(k.kod)}</a>`).join(", ");
+  kutu.innerHTML = `⚠️ <b>${yer} ${bakilmayan.length} kaba 24 saattir kimse bakmadı:</b> ${kodlar}${bakilmayan.length > 5 ? "…" : ""}
+    <button id="bakilmadi-goster" class="btn kucuk" type="button">Haritada göster</button>`;
+  kutu.classList.remove("gizli");
+  document.getElementById("bakilmadi-goster").onclick = () => {
+    document.getElementById("yakin-ilgi").checked = true;
+    if (takipId) document.getElementById("yakin-bolge").value = String(takipId);
+    yakinCiz();
+    document.getElementById("yakin-harita").scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+}

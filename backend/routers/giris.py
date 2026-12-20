@@ -1,13 +1,15 @@
 """Gönüllü kaydı ve giriş. Belediye hesabı buradan açılamaz;
 scripts/yonetici_olustur.py ile oluşturulur."""
+from datetime import timedelta
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from auth import mevcut_kullanici, sifirlama_tokeni_coz, sifre_dogrula, sifre_hashle, token_uret
 from database import get_db
-from models import Bildirim, Kullanici
-from schemas import BenimBildirimim, GirisIstek, GirisYanit, KayitIstek, KullaniciBilgi, SifreYenileIstek
+from models import Bildirim, Kullanici, Lokasyon, simdi_utc
+from schemas import BenimBildirimim, GirisIstek, GirisYanit, Katki, KayitIstek, KullaniciBilgi, SifreYenileIstek, TakipIstek
 
 router = APIRouter(prefix="/api/auth", tags=["giriş"])
 
@@ -36,7 +38,8 @@ def giris(veri: GirisIstek, db: Session = Depends(get_db)):
 @router.get("/ben", response_model=KullaniciBilgi, summary="Giriş yapan kişinin bilgisi")
 def ben(kullanici: Kullanici = Depends(mevcut_kullanici), db: Session = Depends(get_db)):
     sayi = db.scalar(select(func.count(Bildirim.id)).where(Bildirim.kullanici_id == kullanici.id))
-    return KullaniciBilgi(ad=kullanici.ad, email=kullanici.email, rol=kullanici.rol, bildirim_sayisi=sayi)
+    return KullaniciBilgi(ad=kullanici.ad, email=kullanici.email, rol=kullanici.rol, bildirim_sayisi=sayi,
+                          takip_lokasyon_id=kullanici.takip_lokasyon_id)
 
 
 @router.get("/ben/bildirimler", response_model=list[BenimBildirimim], summary="Gönüllünün kendi bildirim geçmişi")
@@ -63,3 +66,42 @@ def sifre_yenile(veri: SifreYenileIstek, db: Session = Depends(get_db)):
     kullanici.sifre_hash = sifre_hashle(veri.yeni_sifre)
     db.commit()
     return {"mesaj": "Şifreniz değişti. Yeni şifrenizle giriş yapabilirsiniz.", "rol": kullanici.rol}
+
+
+# ---------- PK-45: Düzenli gönüllüler ----------
+@router.put("/ben/takip", response_model=KullaniciBilgi, summary="Takip ettiğim bölgeyi seç (boş gönderilirse bırakılır)")
+def takip_bolgesi(veri: TakipIstek, kullanici: Kullanici = Depends(mevcut_kullanici), db: Session = Depends(get_db)):
+    if veri.lokasyon_id is not None and db.get(Lokasyon, veri.lokasyon_id) is None:
+        raise HTTPException(status_code=404, detail="Bölge bulunamadı")
+    kullanici.takip_lokasyon_id = veri.lokasyon_id
+    db.commit()
+    return ben(kullanici, db)
+
+
+@router.get("/ben/katki", response_model=Katki, summary="Katkılarım: bu ayki doldurma, kontrol ve arıza bildirimleri")
+def katkilarim(kullanici: Kullanici = Depends(mevcut_kullanici), db: Session = Depends(get_db)):
+    simdi = simdi_utc()
+    ay_basi = simdi.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    kayitlar = db.scalars(select(Bildirim).where(Bildirim.kullanici_id == kullanici.id)).all()
+    bu_ay = [b for b in kayitlar if b.tarih >= ay_basi]
+    doldurma = [b for b in bu_ay if b.tur == "dolduruldu"]
+
+    gunler = {b.tarih.date() for b in kayitlar}
+    seri, gun = 0, simdi.date()
+    if gun not in gunler:                 # bugün henüz katkı yoksa seri dünden sayılır
+        gun -= timedelta(days=1)
+    while gun in gunler:
+        seri += 1
+        gun -= timedelta(days=1)
+
+    return Katki(
+        bu_ay_doldurma=len(doldurma),
+        bu_ay_mama=sum(1 for b in doldurma if (b.icerik or "mama") == "mama"),
+        bu_ay_su=sum(1 for b in doldurma if b.icerik == "su"),
+        bu_ay_kontrol=sum(1 for b in bu_ay if b.tur in ("dolu", "bos")),
+        bu_ay_ariza=sum(1 for b in bu_ay if b.tur in ("kirik", "kirli")),
+        bu_ay_kap=len({b.kap_id for b in bu_ay}),
+        toplam_doldurma=sum(1 for b in kayitlar if b.tur == "dolduruldu"),
+        son_7_gun=sum(1 for b in kayitlar if b.tarih >= simdi - timedelta(days=7)),
+        gun_serisi=seri,
+    )

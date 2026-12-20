@@ -33,7 +33,8 @@ CREATE TABLE kullanici (
     ad          VARCHAR(100) NOT NULL,
     email       VARCHAR(150) UNIQUE NOT NULL,
     sifre_hash  VARCHAR(255) NOT NULL,
-    rol         VARCHAR(20) NOT NULL CHECK (rol IN ('gonullu', 'belediye'))
+    rol         VARCHAR(20) NOT NULL CHECK (rol IN ('gonullu', 'belediye')),
+    takip_lokasyon_id INT REFERENCES lokasyon(id)   -- gönüllünün takip ettiği bölge (isteğe bağlı)
 );
 
 CREATE TABLE bildirim (
