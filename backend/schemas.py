@@ -44,6 +44,7 @@ class KapYanit(BaseModel):
     lokasyon: str
     tur: KapTuru
     hayvan: Hayvan = "ortak"
+    sponsor: str | None = None
     doluluk: DolulukDurumu
     son_guncelleme: datetime | None
     son_doldurulma: datetime | None
@@ -57,6 +58,7 @@ class KapOzet(BaseModel):
     aciklama: str | None
     tur: KapTuru
     hayvan: Hayvan = "ortak"
+    sponsor: str | None = None
     lokasyon_id: int
     lokasyon: str
     enlem: float | None
@@ -397,3 +399,40 @@ class CagriDurumu(BaseModel):
 
 class TamamlaIstek(BaseModel):
     veteriner_id: int | None = None
+
+
+# PK-61: Kap sponsoru
+class SponsorIstek(BaseModel):
+    sponsor: str | None = Field(default=None, max_length=80, description="Boş gönderilirse sponsor kaldırılır")
+
+
+# PK-60: Etki raporu
+class EtkiBolge(BaseModel):
+    bolge: str
+    kap: int
+    doldurma: int
+    veterinere_ulasan: int
+
+
+class Sponsor(BaseModel):
+    ad: str
+    kap_sayisi: int
+
+
+class Etki(BaseModel):
+    gun: int
+    doldurma: int
+    kontrol: int
+    ariza_cozulen: int
+    veterinere_ulasan: int
+    acik_cagri: int
+    aktif_gonullu: int
+    anonim_katilimci: int = Field(description="Giriş yapmadan QR ile bildirim yapan farklı cihaz sayısı")
+    aktif_kap: int
+    gonullu_veteriner: int
+    bagis_mama_kg: int
+    bagis_kap: int
+    bagis_destek_tl: int
+    bagis_veteriner_tl: int
+    bolgeler: list[EtkiBolge]
+    sponsorlar: list[Sponsor]

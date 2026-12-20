@@ -27,7 +27,8 @@ CREATE TABLE kap (
     boylam       NUMERIC(9, 6),
     aktif        BOOLEAN NOT NULL DEFAULT TRUE,
     -- PK-56: kedi maması köpeğe, köpek maması kediye uygun değil
-    hayvan       VARCHAR(6) NOT NULL DEFAULT 'kedi' CHECK (hayvan IN ('kedi', 'kopek', 'ortak'))
+    hayvan       VARCHAR(6) NOT NULL DEFAULT 'kedi' CHECK (hayvan IN ('kedi', 'kopek', 'ortak')),
+    sponsor      VARCHAR(80)                           -- PK-61: kabı destekleyen kurum
 );
 
 CREATE TABLE kullanici (

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PatiKap – Etki raporu</title>
+  <meta name="theme-color" content="#11706B">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="/static/css/stil.css?v=65">
+  <link rel="stylesheet" href="/static/css/bagis.css?v=65">
+  <link rel="stylesheet" href="/static/css/etki.css?v=65">
+</head>
+<body>
+  <header class="ust">
+    <h1><a href="/" style="color:inherit;text-decoration:none">🐾 PatiKap</a> – Etki raporu</h1>
+    <div><a href="/harita">Harita</a> <a href="/bagis">💛 Bağış</a></div>
+  </header>
+
+  <main class="bagis-ic">
+    <section class="bagis-ust">
+      <h2>Birlikte neler yaptık?</h2>
+      <p>Bu sayfadaki her sayı, gönüllülerin ve belediyenin PatiKap'a yaptığı gerçek kayıtlardan anlık hesaplanır. Kişisel bilgi içermez.</p>
+      <label class="donem">Dönem
+        <select id="gun">
+          <option value="7">Son 7 gün</option>
+          <option value="30" selected>Son 30 gün</option>
+          <option value="90">Son 90 gün</option>
+          <option value="365">Son 1 yıl</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="etki-kartlar" aria-label="Özet">
+      <div class="etki-kart"><span>🥣</span><strong id="e-doldurma">–</strong><small>kez kap dolduruldu</small></div>
+      <div class="etki-kart"><span>👀</span><strong id="e-kontrol">–</strong><small>kez kap kontrol edildi</small></div>
+      <div class="etki-kart"><span>🩺</span><strong id="e-vet">–</strong><small>hayvan veterinere ulaştı</small></div>
+      <div class="etki-kart"><span>🛠️</span><strong id="e-ariza">–</strong><small>arıza giderildi</small></div>
+      <div class="etki-kart"><span>🙋</span><strong id="e-gonullu">–</strong><small>kayıtlı gönüllü katıldı</small></div>
+      <div class="etki-kart"><span>📱</span><strong id="e-anonim">–</strong><small>kişi QR ile bildirim yaptı</small></div>
+    </section>
+
+    <section class="kart">
+      <h2>Bağışlar <small class="bos-durum">(teslim alınanlar)</small></h2>
+      <div class="bagis-sayilar etki-4">
+        <div><strong id="b-mama">–</strong><span>kg mama</span></div>
+        <div><strong id="b-kap">–</strong><span>yeni kap</span></div>
+        <div><strong id="b-destek">–</strong><span>TL destek</span></div>
+        <div><strong id="b-vet">–</strong><span>TL tedavi</span></div>
+      </div>
+    </section>
+
+    <section class="kart">
+      <h2>Bölgelere göre</h2>
+      <div class="tablo-kap">
+        <table>
+          <thead><tr><th>Bölge</th><th>Aktif kap</th><th>Doldurma</th><th>Veterinere ulaşan</th></tr></thead>
+          <tbody id="bolge-tablo"></tbody>
+        </table>
+      </div>
+      <p class="bos-durum" id="altyapi"></p>
+    </section>
+
+    <section class="kart">
+      <h2>Kaplarımızı destekleyenler 💛</h2>
+      <ul id="sponsorlar" class="sponsor-liste"></ul>
+      <p class="bos-durum">Kurum ya da marka olarak bir kaba sponsor olmak için <a href="/bagis">bağış sayfasından</a> bize ulaş.</p>
+    </section>
+  </main>
+
+  <footer class="alt-bilgi"><a href="/kvkk">KVKK aydınlatma metni</a></footer>
+  <script src="/static/js/ortak.js?v=65"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const sayi = new Intl.NumberFormat("tr-TR");
+    async function yukle() {
+      try {
+        const e = await apiGetir(`/api/etki?gun=${$("gun").value}`);
+        const yaz = (id, v) => ($(id).textContent = sayi.format(v));
+        yaz("e-doldurma", e.doldurma); yaz("e-kontrol", e.kontrol); yaz("e-vet", e.veterinere_ulasan);
+        yaz("e-ariza", e.ariza_cozulen); yaz("e-gonullu", e.aktif_gonullu); yaz("e-anonim", e.anonim_katilimci);
+        yaz("b-mama", e.bagis_mama_kg); yaz("b-kap", e.bagis_kap); yaz("b-destek", e.bagis_destek_tl); yaz("b-vet", e.bagis_veteriner_tl);
+        $("bolge-tablo").innerHTML = e.bolgeler.map((b) =>
+          `<tr><td>${esc(b.bolge)}</td><td>${b.kap}</td><td>${b.doldurma}</td><td>${b.veterinere_ulasan}</td></tr>`).join("");
+        $("altyapi").textContent = `Şu an ${e.aktif_kap} aktif kap, ${e.gonullu_veteriner} gönüllü veteriner ve ${e.acik_cagri} açık yardım çağrısı var.`;
+        $("sponsorlar").innerHTML = e.sponsorlar.length
+          ? e.sponsorlar.map((s) => `<li><b>${esc(s.ad)}</b> <small>${s.kap_sayisi} kap</small></li>`).join("")
+          : '<li class="bos-durum">Henüz sponsor yok.</li>';
+      } catch (err) {
+        $("altyapi").textContent = err.message;
+      }
+    }
+    $("gun").addEventListener("change", yukle);
+    yukle();
+  </script>
+</body>
+</html>

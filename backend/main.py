@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from baslangic import hazirla
-from routers import foto, giris, kap, panel, bagis, veteriner
+from routers import foto, giris, kap, panel, bagis, veteriner, etki
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -71,6 +71,7 @@ ETIKETLER = [
     {"name": "fotoğraf", "description": "Kırık/kirli bildirimine fotoğraf ekleme ve belediyenin görüntülemesi."},
     {"name": "bağış", "description": "Bağış sözü bırakma ve toplamlar. Site para tahsil etmez; belediye teslim alınca işaretler."},
     {"name": "veteriner ve yardım", "description": "Gönüllü veteriner ağı ve hasta/yaralı hayvan için yardım çağrıları. Telefonlar yalnızca giriş yapmış kullanıcılara görünür."},
+    {"name": "etki ve şeffaflık", "description": "Herkese açık etki raporu (toplam sayılar, kişisel bilgi yok) ve belediye için veri yedeği."},
     {"name": "sistem", "description": "Sunucunun ayakta olup olmadığını kontrol eder."},
 ]
 
@@ -90,6 +91,7 @@ app.include_router(panel.router)
 app.include_router(foto.router)
 app.include_router(bagis.router)
 app.include_router(veteriner.router)
+app.include_router(etki.router)
 app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
 
 
@@ -131,6 +133,31 @@ def veteriner_sayfasi():
 def veteriner_ol_sayfasi():
     """PK-57: Gönüllü veterinerlerin başvuru sayfası."""
     return FileResponse(FRONTEND / "veteriner-ol.html")
+
+
+@app.get("/etki", include_in_schema=False)
+def etki_sayfasi():
+    """PK-60: Şeffaflık / etki sayfası."""
+    return FileResponse(FRONTEND / "etki.html")
+
+
+@app.get("/kvkk", include_in_schema=False)
+def kvkk_sayfasi():
+    """PK-63: KVKK aydınlatma metni."""
+    return FileResponse(FRONTEND / "kvkk.html")
+
+
+@app.get("/manifest.webmanifest", include_in_schema=False)
+def manifest():
+    """PK-64: Telefona yüklenebilir site (PWA) tanımı."""
+    return FileResponse(FRONTEND / "manifest.webmanifest", media_type="application/manifest+json")
+
+
+@app.get("/sw.js", include_in_schema=False)
+def service_worker():
+    """PK-64: Service worker kök adresten sunulur ki tüm sayfaları kapsasın."""
+    return FileResponse(FRONTEND / "js" / "sw.js", media_type="application/javascript",
+                        headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/gonullu", include_in_schema=False)

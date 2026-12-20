@@ -4,11 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PatiKap – Gönüllü veteriner ol</title>
+  <meta name="theme-color" content="#11706B">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/img/ikon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="/static/css/stil.css?v=59">
-  <link rel="stylesheet" href="/static/css/bagis.css?v=59">
-  <link rel="stylesheet" href="/static/css/veteriner.css?v=59">
+  <link rel="stylesheet" href="/static/css/stil.css?v=65">
+  <link rel="stylesheet" href="/static/css/bagis.css?v=65">
+  <link rel="stylesheet" href="/static/css/veteriner.css?v=65">
 </head>
 <body>
   <header class="ust">
@@ -43,13 +46,14 @@
         <label class="hap tek"><input type="checkbox" id="yirmi-dort"> 7/24 ulaşılabilirim</label>
         <label class="hap tek izin"><input type="checkbox" id="izin"> Telefonumun giriş yapmış PatiKap gönüllüleriyle paylaşılmasına izin veriyorum</label>
         <label class="hap tek"><input type="checkbox" id="herkese-acik"> İsteğe bağlı: telefonum QR okutan herkese de gösterilsin (girişsiz yoldan geçenler de arayabilsin)</label>
+        <small class="bos-durum"><a href="/kvkk">KVKK aydınlatma metni</a></small>
         <button class="btn" type="submit" id="gonder">Başvur</button>
         <p id="mesaj" class="mesaj" role="status"></p>
       </form>
     </section>
   </main>
 
-  <script src="/static/js/ortak.js?v=59"></script>
+  <script src="/static/js/ortak.js?v=65"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     apiGetir("/api/lokasyonlar").then((liste) => {

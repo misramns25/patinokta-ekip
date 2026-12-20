@@ -76,3 +76,13 @@ a.btn { display: inline-block; text-decoration: none; }
 .vet-serit h2 { margin: 0 0 4px; font-size: 18px; }
 .vet-serit p { margin: 0; color: var(--soluk); }
 .vet-btn { background: #8A5A35; color: #fff; }
+
+/* PK-65: QR karşılama şeridi */
+.qr-karsilama { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  padding: 14px 20px; background: #FFF4E5; border-bottom: 3px solid #F08A24; }
+.qr-karsilama[hidden] { display: none; }
+.qr-karsilama h2 { margin: 0 0 4px; font-size: 18px; }
+.qr-karsilama p { margin: 0; max-width: 760px; color: var(--soluk); }
+.qr-dugmeler { display: flex; gap: 8px; align-items: center; }
+.ikincil-acik { background: #DDF2EF; color: #11706B; }
+.qr-kapat { border: 0; background: transparent; font-size: 18px; cursor: pointer; color: var(--soluk); }

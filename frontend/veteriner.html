@@ -4,11 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PatiKap – Veteriner ve yardımlaşma ağı</title>
+  <meta name="theme-color" content="#11706B">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/img/ikon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="/static/css/stil.css?v=59">
-  <link rel="stylesheet" href="/static/css/bagis.css?v=59">
-  <link rel="stylesheet" href="/static/css/veteriner.css?v=59">
+  <link rel="stylesheet" href="/static/css/stil.css?v=65">
+  <link rel="stylesheet" href="/static/css/bagis.css?v=65">
+  <link rel="stylesheet" href="/static/css/veteriner.css?v=65">
 </head>
 <body>
   <header class="ust">
@@ -51,6 +54,7 @@
         </div>
         <label for="cagri-iletisim">Telefonun <small class="bos-durum">(isteğe bağlı; yalnızca hayvanı götürecek gönüllü görür)</small></label>
         <input id="cagri-iletisim" type="tel" maxlength="150" autocomplete="tel">
+        <small class="bos-durum">Konum ve telefon yalnızca hayvana ulaşmak için kullanılır. <a href="/kvkk">KVKK aydınlatma metni</a></small>
         <button class="btn" type="submit" id="cagri-gonder">Yardım çağrısı aç</button>
         <p id="cagri-mesaj" class="mesaj" role="status"></p>
       </form>
@@ -66,6 +70,7 @@
     <section class="kart">
       <h2>Yardım bekleyen hayvanlar</h2>
       <p id="cagri-giris" class="bos-durum">Çağrıları görmek ve üstlenmek için <a href="/gonullu">gönüllü girişi</a> yap.</p>
+      <button id="bildirim-ac" class="btn kucuk ikincil gizli" type="button">🔔 Yeni çağrı gelince bana haber ver</button>
       <ul id="cagri-liste" class="cagri-liste"></ul>
       <p id="liste-mesaj" class="mesaj" role="status"></p>
     </section>
@@ -85,7 +90,7 @@
     </section>
   </main>
 
-  <script src="/static/js/ortak.js?v=59"></script>
-  <script src="/static/js/veteriner.js?v=59"></script>
+  <script src="/static/js/ortak.js?v=65"></script>
+  <script src="/static/js/veteriner.js?v=65"></script>
 </body>
 </html>

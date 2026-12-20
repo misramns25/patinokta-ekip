@@ -4,11 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PatiKap – Sokak Hayvanları İçin Mama ve Su Kabı Takibi</title>
+  <meta name="theme-color" content="#11706B">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/img/ikon-192.png">
   <meta name="description" content="Parktaki mama kabının QR kodunu okut, durumunu bildir. Belediye ve gönüllüler aynı haritada.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="/static/css/stil.css?v=59">
-  <link rel="stylesheet" href="/static/css/tanitim.css?v=59">
+  <link rel="stylesheet" href="/static/css/stil.css?v=65">
+  <link rel="stylesheet" href="/static/css/tanitim.css?v=65">
   <link rel="stylesheet" href="/static/css/maskot.css?v=59">
 </head>
 <body>
@@ -24,6 +27,18 @@
   </header>
 
   <main>
+    <!-- PK-65: QR okutup bildirim yapan ziyaretçiyi karşıla -->
+    <section id="qr-karsilama" class="qr-karsilama" hidden>
+      <div>
+        <h2>😻 Teşekkürler, <span id="qr-kod"></span> kabını bildirdin!</h2>
+        <p>Az önce yaptığın şey PatiKap'ın ta kendisi: kabın durumunu herkes görüyor, boşsa bir gönüllü, kırıksa belediye ilgileniyor. Hasta ya da yaralı bir hayvan görürsen <a href="/veteriner">veterinere ulaşabilirsin</a>; düzenli yardım etmek istersen gönüllü ol, sana en yakın kapları gösterelim.</p>
+      </div>
+      <div class="qr-dugmeler">
+        <a class="btn" href="/gonullu#kayit">Gönüllü ol</a>
+        <a class="btn ikincil-acik" href="/harita">Haritayı gör</a>
+        <button id="qr-kapat" class="qr-kapat" type="button" aria-label="Kapat">✕</button>
+      </div>
+    </section>
     <section class="kahraman">
       <div class="kahraman-ic">
         <div class="kahraman-maskot">
@@ -347,10 +362,12 @@
 
   <footer class="alt-bilgi">
     PatiKap · Programlama 2 dönem projesi ·
+    <a href="/etki">Etki raporu</a> ·
+    <a href="/kvkk">KVKK</a> ·
     <a href="https://github.com/misramns25/patinokta-ekip">GitHub</a>
   </footer>
 
-  <script src="/static/js/ortak.js?v=59"></script>
+  <script src="/static/js/ortak.js?v=65"></script>
   <script>
     (async () => {
       try {
@@ -362,6 +379,17 @@
         document.getElementById("s-ariza").textContent = say("ariza");
         document.getElementById("s-bolge").textContent = bolgeler.length;
       } catch { /* sayılar gelmezse "–" kalır */ }
+    })();
+  </script>
+  <script>
+    // PK-65: /?qr=KOD ile gelen ziyaretçiye karşılama
+    (() => {
+      const kod = new URLSearchParams(location.search).get("qr");
+      if (!kod || !/^[A-Za-z]{1,5}-\d{1,4}$/.test(kod)) return;
+      document.getElementById("qr-kod").textContent = kod.toUpperCase();
+      document.getElementById("qr-karsilama").hidden = false;
+      document.getElementById("qr-kapat").onclick = () => { document.getElementById("qr-karsilama").hidden = true; };
+      history.replaceState(null, "", "/");
     })();
   </script>
 </body>

@@ -4,10 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PatiKap – Belediye Paneli</title>
+  <meta name="theme-color" content="#11706B">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/img/ikon-192.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="/static/css/stil.css?v=59">
+  <link rel="stylesheet" href="/static/css/stil.css?v=65">
 </head>
 <body>
   <header class="ust">
@@ -203,6 +206,10 @@
       <p class="bos-durum">Veritabanında gereksiz veri birikmesin diye site her açıldığında eski kayıtları kendisi siler: 90 günden eski doluluk bildirimleri ve çözülmüş arızalar, 30 günden eski çözülmüş arıza fotoğrafları. Açık arızalar ve her kabın son doldurulma kaydı korunur.</p>
       <button id="temizle" class="btn kucuk ikincil" type="button">Şimdi temizle</button>
       <p id="temizlik-mesaj" class="mesaj" role="status"></p>
+      <h3 class="alt-baslik">Veri yedeği</h3>
+      <p class="bos-durum">Ücretsiz veritabanının süresi dolmadan ya da sunucu değiştirmeden önce tüm veriyi (kaplar, bildirimler, çağrılar, bağışlar, veterinerler) tek dosya olarak indirin. Şifreler, cihaz izleri ve fotoğraflar yedeğe girmez. <a href="/etki" target="_blank">Herkese açık etki raporu →</a></p>
+      <button id="yedek-indir" class="btn kucuk" type="button">Yedeği indir (JSON)</button>
+      <p id="yedek-mesaj" class="mesaj" role="status"></p>
     </section>
   </main>
 
@@ -213,8 +220,8 @@
   </dialog>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="/static/js/ortak.js?v=59"></script>
+  <script src="/static/js/ortak.js?v=65"></script>
   <script src="/static/js/doldurma.js?v=59"></script>
-  <script src="/static/js/panel.js?v=59"></script>
+  <script src="/static/js/panel.js?v=65"></script>
 </body>
 </html>

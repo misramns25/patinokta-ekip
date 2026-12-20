@@ -1,0 +1,15 @@
+{
+  "name": "PatiKap – Mama ve su kabı takibi",
+  "short_name": "PatiKap",
+  "description": "İzmir'de sokak hayvanlarının mama ve su kaplarını QR ile takip et, hasta hayvanları veterinere ulaştır.",
+  "lang": "tr",
+  "start_url": "/?kaynak=uygulama",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F6EFE4",
+  "theme_color": "#11706B",
+  "icons": [
+    { "src": "/static/img/ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/static/img/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

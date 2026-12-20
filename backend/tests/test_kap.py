@@ -827,3 +827,22 @@ def test_girissiz_kullanici_veteriner_gecmisi_ve_cagri_durumu():
     assert gecmis[0]["aciklama"] == "Gözü akan yavru kedi" and "iletisim" not in gecmis[0]
     olaylar = istemci().get(f"/api/yardim/{cid}/gecmis", headers=b).json()
     assert olaylar[-1]["olay"] == "tamamlandi" and olaylar[-1]["veteriner"] == "Simay Yılmaz"
+
+
+# ---------- PK-60/61/62: Etki raporu, sponsor, yedek ----------
+def test_etki_raporu_sponsor_ve_yedek():
+    b = belediye_basligi()
+    istemci("4.4.4.1").post("/api/kap/HB-001/bildirim", json={"tur": "dolduruldu"})
+    assert istemci().patch("/api/kap/HB-001/sponsor", json={"sponsor": "Örnek Mama A.Ş."}, headers=b).json()["sponsor"] == "Örnek Mama A.Ş."
+    assert istemci().patch("/api/kap/HB-001/sponsor", json={"sponsor": "x"}, headers=gonullu_basligi()).status_code == 403
+    assert istemci().get("/api/kap/HB-001").json()["sponsor"] == "Örnek Mama A.Ş."
+    e = istemci().get("/api/etki?gun=30").json()
+    assert e["doldurma"] == 1 and e["aktif_kap"] == 2 and e["anonim_katilimci"] == 1
+    assert e["sponsorlar"] == [{"ad": "Örnek Mama A.Ş.", "kap_sayisi": 1}]
+    assert e["bolgeler"][0]["doldurma"] == 1
+    assert istemci().get("/api/panel/yedek").status_code == 401
+    r = istemci().get("/api/panel/yedek", headers=b)
+    assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]
+    yedek = r.json()
+    assert len(yedek["kap"]) == 2 and "sifre_hash" not in yedek["kullanici"][0] and "cihaz_izi" not in yedek["bildirim"][0]
+    assert istemci().patch("/api/kap/HB-001/sponsor", json={"sponsor": ""}, headers=b).json()["sponsor"] is None

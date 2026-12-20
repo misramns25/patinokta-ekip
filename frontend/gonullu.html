@@ -4,10 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PatiKap – Gönüllü</title>
+  <meta name="theme-color" content="#11706B">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/img/ikon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-  <link rel="stylesheet" href="/static/css/stil.css?v=59">
+  <link rel="stylesheet" href="/static/css/stil.css?v=65">
   <style>
     .sekmeler { display: flex; gap: 8px; margin-bottom: 8px; }
     .sekmeler button { flex: 1; }
@@ -46,6 +49,7 @@
         <input id="sifre" type="password" autocomplete="current-password" minlength="8" required>
         <p><button class="btn" type="submit" id="gonder">Giriş yap</button></p>
         <p id="form-mesaj" class="mesaj hata" role="alert"></p>
+        <small class="bos-durum"><a href="/kvkk">KVKK aydınlatma metni</a></small>
       </form>
       <details class="unuttum">
         <summary>Şifremi unuttum</summary>
@@ -100,7 +104,7 @@
   </main>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="/static/js/ortak.js?v=59"></script>
+  <script src="/static/js/ortak.js?v=65"></script>
   <script src="/static/js/yakin.js?v=59"></script>
   <script>
     // PK-28: Gönüllü kayıt/giriş ve geçmiş

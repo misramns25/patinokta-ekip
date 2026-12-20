@@ -107,11 +107,40 @@ function cagriSatiri(c) {
   </li>`;
 }
 
+/* ---------- PK-64: Yeni çağrı uyarısı (sayfa açıkken; telefon bildirimi olarak) ---------- */
+const GORULEN = new Set();
+let ilkYukleme = true;
+function bildirimDurumu() {
+  if (!token || !("Notification" in window)) return;
+  const b = $("bildirim-ac");
+  b.classList.remove("gizli");
+  if (Notification.permission === "granted") { b.textContent = "🔔 Yeni çağrı uyarıları açık"; b.disabled = true; }
+  if (Notification.permission === "denied") { b.textContent = "🔕 Bildirimler tarayıcıda kapalı"; b.disabled = true; }
+}
+$("bildirim-ac").addEventListener("click", async () => { await Notification.requestPermission(); bildirimDurumu(); });
+
+async function yeniCagriUyarisi(liste) {
+  const yeniler = liste.filter((c) => c.durum === "acik" && !GORULEN.has(c.id));
+  liste.forEach((c) => GORULEN.add(c.id));
+  if (ilkYukleme) { ilkYukleme = false; return; }
+  if (!yeniler.length || !("Notification" in window) || Notification.permission !== "granted") return;
+  for (const c of yeniler) {
+    const baslik = c.aciliyet === "acil" ? "🚨 Acil yardım çağrısı" : "🩺 Yeni yardım çağrısı";
+    const secenek = { body: `${c.aciklama}${c.bolge ? " · " + c.bolge : ""}`, icon: "/static/img/ikon-192.png",
+      tag: `cagri-${c.id}`, data: { url: "/veteriner" } };
+    try {
+      const kayit = await navigator.serviceWorker?.getRegistration();
+      if (kayit) kayit.showNotification(baslik, secenek); else new Notification(baslik, secenek);
+    } catch { /* bildirim gösterilemedi */ }
+  }
+}
+
 async function cagrilariYukle() {
   if (!token) return;
   $("cagri-giris").classList.add("gizli");
   try {
     const liste = await apiGetir("/api/yardim", yetkili());
+    yeniCagriUyarisi(liste);
     $("cagri-liste").innerHTML = liste.length ? liste.map(cagriSatiri).join("")
       : '<li class="bos-durum">Şu an yardım bekleyen hayvan yok. 😺</li>';
   } catch (e) {
@@ -219,7 +248,8 @@ $("yalniz-acik").addEventListener("change", veterinerleriYukle);
 (async () => {
   bolgeleriYukle();
   benimCagrilarim();
+  bildirimDurumu();
   await veterinerleriYukle();
   cagrilariYukle();
-  setInterval(() => { veterinerleriYukle(); cagrilariYukle(); benimCagrilarim(); }, 60000);
+  setInterval(() => { veterinerleriYukle(); cagrilariYukle(); benimCagrilarim(); }, 30000);
 })();

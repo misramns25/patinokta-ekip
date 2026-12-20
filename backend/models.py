@@ -32,6 +32,8 @@ class Kap(Base):
     tur: Mapped[str] = mapped_column(String(10), default="mama")  # mama | su | mama_su
     # PK-56: kedi maması köpeğe, köpek maması kediye uygun değil; kap kimin için?
     hayvan: Mapped[str] = mapped_column(String(6), default="kedi")  # kedi | kopek | ortak
+    # PK-61: kabı destekleyen kurum/kişi (QR sayfasında ve etki sayfasında görünür)
+    sponsor: Mapped[str | None] = mapped_column(String(80), nullable=True)
     enlem: Mapped[float | None] = mapped_column(Numeric(9, 6, asdecimal=False))
     boylam: Mapped[float | None] = mapped_column(Numeric(9, 6, asdecimal=False))
     aktif: Mapped[bool] = mapped_column(Boolean, default=True)

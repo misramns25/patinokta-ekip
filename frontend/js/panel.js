@@ -234,7 +234,7 @@ async function listeYukle() {
       <tr>
         <td><a href="/kap/${encodeURIComponent(k.kod)}" target="_blank"><b>${esc(k.kod)}</b></a></td>
         <td>${esc(k.lokasyon)}<br><small>${esc(k.aciklama)}</small></td>
-        <td>${TURLER[k.tur]}<br><select class="hayvan-sec" data-kod="${esc(k.kod)}" aria-label="${esc(k.kod)} kimin için">${
+        <td>${TURLER[k.tur]}<br><button class="bag sponsor-dugme" type="button" data-sponsor="${esc(k.kod)}" data-ad="${esc(k.sponsor || "")}">${k.sponsor ? "💛 " + esc(k.sponsor) : "+ sponsor"}</button><br><select class="hayvan-sec" data-kod="${esc(k.kod)}" aria-label="${esc(k.kod)} kimin için">${
           Object.entries(HAYVANLAR).map(([d, a]) => `<option value="${d}" ${k.hayvan === d ? "selected" : ""}>${a}</option>`).join("")}</select></td>
         <td>${rozet(k.durum)}${k.mama ? `<br><small>🍖 ${DURUMLAR[k.mama].etiket}</small>` : ""}${k.su ? `<br><small>💧 ${DURUMLAR[k.su].etiket}</small>` : ""}${k.acik_ariza_sayisi && !k.ariza_dogrulandi ? `<br><small class="dogrulanmadi">Arıza bildirimi doğrulanmadı</small>` : ""}</td>
         <td>${zamanMetni(k.son_bildirim)}</td>
@@ -559,5 +559,42 @@ $("liste").addEventListener("change", async (olay) => {
     $("liste-mesaj").className = "mesaj hata";
   } finally {
     s.disabled = false;
+  }
+});
+
+/* ---------- PK-61: Kap sponsoru ---------- */
+$("liste").addEventListener("click", async (olay) => {
+  const b = olay.target.closest("button[data-sponsor]");
+  if (!b) return;
+  const ad = prompt(`${b.dataset.sponsor} kabının sponsoru (kaldırmak için boş bırakın):`, b.dataset.ad);
+  if (ad === null) return;
+  try {
+    await yetkiliApi(`/api/kap/${encodeURIComponent(b.dataset.sponsor)}/sponsor`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sponsor: ad.trim() || null }),
+    });
+    listeYukle();
+  } catch (e) {
+    $("liste-mesaj").textContent = e.message;
+    $("liste-mesaj").className = "mesaj hata";
+  }
+});
+
+/* ---------- PK-62: Veri yedeği ---------- */
+$("yedek-indir").addEventListener("click", async () => {
+  $("yedek-mesaj").textContent = "Yedek hazırlanıyor…";
+  $("yedek-mesaj").className = "mesaj";
+  try {
+    const yanit = await fetch("/api/panel/yedek", yetkili());
+    if (!yanit.ok) throw new Error(`Yedek alınamadı (${yanit.status})`);
+    const ad = (yanit.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || "patikap-yedek.json";
+    const url = URL.createObjectURL(await yanit.blob());
+    const a = Object.assign(document.createElement("a"), { href: url, download: ad });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    $("yedek-mesaj").textContent = `${ad} indirildi. Güvenli bir yerde saklayın; içinde e-posta ve telefonlar var.`;
+    $("yedek-mesaj").className = "mesaj tamam";
+  } catch (e) {
+    $("yedek-mesaj").textContent = e.message;
+    $("yedek-mesaj").className = "mesaj hata";
   }
 });

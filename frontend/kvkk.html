@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PatiKap – KVKK aydınlatma metni</title>
+  <meta name="theme-color" content="#11706B">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/img/ikon-192.png">
+  <link rel="stylesheet" href="/static/css/stil.css?v=65">
+  <style>
+    .metin { max-width: 760px; margin: 24px auto; padding: 0 16px 40px; line-height: 1.6; }
+    .metin h2 { margin-top: 28px; font-size: 18px; }
+    .metin table { width: 100%; }
+    .not { background: #FFF4E5; border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header class="ust">
+    <h1><a href="/" style="color:inherit;text-decoration:none">🐾 PatiKap</a> – KVKK</h1>
+    <div><a href="/">Ana sayfa</a></div>
+  </header>
+  <main class="metin">
+    <h1>Kişisel verilerin korunması aydınlatma metni</h1>
+    <p class="not">Bu metin, Programlama 2 dönem projesi olarak geliştirilen PatiKap pilot uygulaması için hazırlanmıştır. Gerçek kullanıma geçmeden önce belediyenin hukuk birimi tarafından gözden geçirilmeli ve veri sorumlusu bilgileri tamamlanmalıdır.</p>
+
+    <h2>1. Veri sorumlusu</h2>
+    <p>PatiKap'ı kullanan belediye, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında veri sorumlusudur.</p>
+
+    <h2>2. Hangi verileri, neden işliyoruz?</h2>
+    <div class="tablo-kap"><table>
+      <thead><tr><th>Veri</th><th>Kimden</th><th>Amaç</th><th>Ne kadar saklanır</th></tr></thead>
+      <tbody>
+        <tr><td>Ad, e-posta, şifre (yalnızca şifrelenmiş özeti)</td><td>Gönüllü, belediye personeli</td><td>Hesap açma ve giriş</td><td>Hesap silinene kadar</td></tr>
+        <tr><td>Kap bildirimi (dolu/boş/kırık/kirli, not)</td><td>QR okutan herkes</td><td>Kapların durumunu göstermek</td><td>90 gün (son doldurma kaydı hariç)</td></tr>
+        <tr><td>Arıza fotoğrafı (konum bilgisi silinir)</td><td>QR okutan herkes</td><td>Belediyenin arızayı görmesi</td><td>Arıza çözüldükten 30 gün sonra silinir</td></tr>
+        <tr><td>Cihaz izi (IP adresinin geri döndürülemez özeti; IP saklanmaz)</td><td>QR okutan herkes</td><td>Aynı kişinin tekrar tekrar bildirim yapmasını önlemek</td><td>Bildirimle birlikte</td></tr>
+        <tr><td>Yardım çağrısındaki konum ve isteğe bağlı telefon</td><td>Hasta/yaralı hayvan bildiren</td><td>Hayvanı veterinere ulaştırmak; telefonu yalnızca çağrıyı üstlenen gönüllü ve belediye görür</td><td>Belediyenin belirleyeceği süre</td></tr>
+        <tr><td>Veteriner adı, kliniği, telefonu, çalışma saati</td><td>Gönüllü veteriner</td><td>Yardım ağında listelenmek; telefon veterinerin seçimine göre yalnızca gönüllülere ya da herkese gösterilir</td><td>Veteriner ayrılana kadar</td></tr>
+        <tr><td>Bağışçı adı ve iletişim bilgisi</td><td>Bağışçı</td><td>Bağış teslimini ayarlamak; yalnızca belediye görür</td><td>Belediyenin belirleyeceği süre</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2>3. Hukuki sebep</h2>
+    <p>Veriler, hizmetin sunulması için gerekli olması (KVKK m. 5/2-c, f) ve telefon numarasının listede gösterilmesi gibi durumlarda açık rıza (KVKK m. 5/1) hukuki sebeplerine dayanılarak işlenir.</p>
+
+    <h2>4. Kimlerle paylaşılır?</h2>
+    <p>Veriler satılmaz ve reklam amacıyla kullanılmaz. Sitenin barındırıldığı sunucu hizmeti dışında üçüncü kişilerle paylaşılmaz. Herkese açık sayfalarda (harita, etki raporu, veteriner listesi) yalnızca toplam sayılar ve izin verilen bilgiler görünür.</p>
+
+    <h2>5. Haklarınız</h2>
+    <p>KVKK'nın 11. maddesi uyarınca verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini ya da silinmesini isteme ve itiraz etme haklarınız vardır. Bu haklar için belediyeye başvurabilirsiniz.</p>
+  </main>
+</body>
+</html>

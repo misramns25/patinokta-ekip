@@ -81,6 +81,7 @@ async function kapYukle() {
   $("kap-kod").textContent = kap.kod;
   $("kap-yer").textContent = [kap.lokasyon, kap.aciklama, TURLER[kap.tur] + " kabı", HAYVANLAR[kap.hayvan]].filter(Boolean).join(" · ");
   if (kap.tur !== "su") $("kap-hayvan").textContent = HAYVAN_NOTU[kap.hayvan] || "";
+  if (kap.sponsor) { $("kap-sponsor").textContent = `💛 Bu kap ${kap.sponsor} katkısıyla burada.`; $("kap-sponsor").hidden = false; }
   durumKutulari(kap);
   butonSatirlari(kap);
 
@@ -127,6 +128,7 @@ async function bildirimGonder(tur, notMetni, icerik = null) {
       $("not-alani").hidden = true;
       $("foto").value = "";
       await kapYukle();
+      if (!gonulluToken()) anaSayfayaYonlendir();
     }
   } catch {
     mesajGoster("Bağlantı hatası. İnternetini kontrol edip tekrar dene.", true);
@@ -162,3 +164,26 @@ $("gonder").addEventListener("click", () => bildirimGonder(secilenTur, $("not").
 })();
 
 kapYukle();
+
+/* ---------- PK-65: QR ile gelen ve siteyi bilmeyen kişi, bildirimden sonra ana sayfaya ---------- */
+let yonlendirmeSayaci = null;
+function anaSayfayaYonlendir() {
+  if (yonlendirmeSayaci) return;
+  const hedef = `/?qr=${encodeURIComponent(kod)}`;
+  $("hemen-git").href = hedef;
+  $("sonra").hidden = false;
+  let kalan = 5;
+  $("geri-sayim").textContent = kalan;
+  yonlendirmeSayaci = setInterval(() => {
+    kalan -= 1;
+    $("geri-sayim").textContent = kalan;
+    if (kalan <= 0) {
+      clearInterval(yonlendirmeSayaci);
+      location.href = hedef;
+    }
+  }, 1000);
+}
+$("burada-kal").addEventListener("click", () => {
+  clearInterval(yonlendirmeSayaci);
+  $("sonra").hidden = true;
+});

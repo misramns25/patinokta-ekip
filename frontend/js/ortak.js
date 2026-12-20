@@ -123,3 +123,8 @@ function haritaKullanilabilir(kutuId) {
   if (kutu) kutu.innerHTML = '<p class="harita-yok">Harita şu an yüklenemedi. Liste ve diğer bölümler çalışıyor; sayfayı yenileyerek tekrar deneyebilirsin.</p>';
   return false;
 }
+
+// PK-64: Telefona yüklenebilir site (PWA). Desteklemeyen tarayıcıda sessizce atlanır.
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}

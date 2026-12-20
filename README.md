@@ -324,6 +324,13 @@ Jira proje anahtarı: **PK** · Sprint süresi: 2 hafta
 | PK-57 | Menüde 'Gönüllü veteriner ol' (gönüllü veteriner başvurusu, belediye onayı), ana sayfada 'Veterinere ulaş' butonu; Alman kurdu kullanıcıya bakıyor | Ortak (backend + frontend) |
 | PK-58 | Çakışmaları önleme (aynı hayvana tek çağrı, aynı anda tek üstlenen, aynı telefonla tek veteriner, çift bağış ve aynı noktaya ikinci kap engeli) ve yardım çağrısı kayıt geçmişi | Ortak (backend + frontend + veritabanı) |
 | PK-59 | QR okutan girişsiz kullanıcılar için veteriner hizmeti: açtığım çağrılar, veterinerin aktifliği ve tedavi geçmişi, izinle herkese açık telefon | Ortak (backend + frontend) |
+| PK-60 | Herkese açık etki raporu (/etki): doldurma, kontrol, veterinere ulaşan, bağış, gönüllü, bölgeler | Ortak (backend + frontend) |
+| PK-61 | Kap sponsorluğu: QR sayfasında teşekkür, panelden giriş, etki sayfasında liste | Ortak (backend + frontend + veritabanı) |
+| PK-62 | Belediye panelinden tüm verinin yedeği (şifre/cihaz izi/fotoğraf hariç) | Ortak (backend + frontend) |
+| PK-63 | KVKK aydınlatma metni ve formlarda bağlantı | Ortak (frontend) |
+| PK-64 | Telefona yüklenebilir site (PWA) ve yeni çağrı bildirimi | Ortak (frontend) |
+| PK-65 | QR ile gelen kişi bildirimden sonra ana sayfaya yönlendirilir ve karşılanır | Ortak (frontend) |
+| PK-66 | GitHub Actions: her gönderimde testler, siteyi uyanık tutma | Ortak (DevOps) |
 
 PK-32 ve PK-33 iptal edildi: bölge istatistikleri PK-36 ile belediye paneline eklendi.
 

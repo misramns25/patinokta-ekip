@@ -133,3 +133,12 @@ textarea:focus { outline: none; border-color: var(--turkuaz-acik); }
 /* PK-56 */
 .kap-hayvan:empty { display: none; }
 .kap-hayvan { margin: 6px 0 0; padding: 8px 12px; border-radius: 12px; background: #FFF4E5; color: #7A4A1C; font-size: 14px; }
+
+/* PK-65 */
+.sonra { margin: 12px 0; padding: 14px; border-radius: 14px; background: #E3F4F2; border: 1px solid #4FC6BD; }
+.sonra p { margin: 0 0 10px; }
+.sonra-dugmeler { display: flex; gap: 8px; flex-wrap: wrap; }
+.sonra-dugmeler .btn { flex: 1; text-align: center; text-decoration: none; }
+.btn-ikincil { background: #DDF2EF; color: #0B4F4B; }
+.sonra .btn { display: flex; align-items: center; justify-content: center; min-height: 44px; }
+.kap-sponsor { margin: 6px 0 0; font-size: 13px; color: #8A5A35; }
