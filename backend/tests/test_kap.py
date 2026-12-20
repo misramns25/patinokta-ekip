@@ -802,3 +802,28 @@ def test_ayni_noktaya_ikinci_kap_eklenmez():
     assert istemci().post("/api/kap", json=kap, headers=b).status_code == 201
     assert istemci().post("/api/kap", json={**kap, "enlem": 38.39002}, headers=b).status_code == 409
     assert istemci().post("/api/kap", json={**kap, "hayvan": "kopek"}, headers=b).status_code == 201
+
+
+# ---------- PK-59: Girişsiz kullanıcı için veteriner listesi, tedavi geçmişi, çağrı durumu ----------
+def test_girissiz_kullanici_veteriner_gecmisi_ve_cagri_durumu():
+    b = belediye_basligi()
+    gizli = istemci().post("/api/panel/veterinerler", json={**VET, "yirmi_dort_saat": True}, headers=b).json()
+    acik = istemci().post("/api/panel/veterinerler", json={**VET, "ad": "Ayhan Arıcı", "telefon": "0 555 999 99 99",
+                                                          "herkese_acik": True}, headers=b).json()
+    liste = {v["ad"]: v for v in istemci().get("/api/veterinerler").json()}
+    assert liste["Simay Yılmaz"]["telefon"] is None               # yalnızca gönüllülere izin vermiş
+    assert liste["Ayhan Arıcı"]["telefon"] == "0 555 999 99 99"   # herkese açık izni var
+    # QR okutan girişsiz kişi çağrı açar ve durumunu izler
+    cid = istemci("8.8.8.8").post("/api/yardim", json={"aciklama": "Gözü akan yavru kedi", "lokasyon_id": 1}).json()["id"]
+    assert istemci().get(f"/api/yardim/{cid}/durum").json()["durum"] == "acik"
+    g = gonullu_basligi()
+    istemci().post(f"/api/yardim/{cid}/ustlen", json={}, headers=g)
+    assert istemci().post(f"/api/yardim/{cid}/tamamla", json={"veteriner_id": gizli["id"]}, headers=g).status_code == 200
+    durum = istemci().get(f"/api/yardim/{cid}/durum").json()
+    assert durum["durum"] == "tamamlandi" and durum["veteriner"] == "Simay Yılmaz"
+    vet = next(v for v in istemci().get("/api/veterinerler").json() if v["id"] == gizli["id"])
+    assert vet["teslim_toplam"] == 1 and vet["teslim_30g"] == 1 and vet["son_teslim"]
+    gecmis = istemci().get(f"/api/veterinerler/{gizli['id']}/gecmis").json()
+    assert gecmis[0]["aciklama"] == "Gözü akan yavru kedi" and "iletisim" not in gecmis[0]
+    olaylar = istemci().get(f"/api/yardim/{cid}/gecmis", headers=b).json()
+    assert olaylar[-1]["olay"] == "tamamlandi" and olaylar[-1]["veteriner"] == "Simay Yılmaz"

@@ -410,7 +410,7 @@ async function veterinerleriYukle() {
     $("vet-liste").innerHTML = panelVetler.length ? panelVetler.map((v) => `
       <tr class="${v.aktif ? "" : "soluk-satir"}">
         <td><b>${esc(v.ad)}</b><br><small>${esc(v.klinik || "")}</small></td>
-        <td>${esc(v.telefon || "–")}</td>
+        <td>${esc(v.telefon || "–")}${v.telefon ? `<br><small>${v.herkese_acik ? "herkese açık" : "yalnızca gönüllüler"}</small>` : ""}<br><small>🐾 ${v.teslim_toplam} teslim</small></td>
         <td>${esc(v.bolge || "–")}</td>
         <td>${v.yirmi_dort_saat ? "7/24" : `${v.acilis}–${v.kapanis}`}</td>
         <td>${v.basvuru ? "🆕 Başvuru – onay bekliyor" : !v.aktif ? "Listede değil" : v.su_an_acik ? "🟢 Açık" : "Kapalı"}</td>
@@ -433,6 +433,7 @@ function vetFormu(v = null) {
   $("vet-kapanis").value = v?.kapanis || "18:00";
   $("vet-724").checked = !!v?.yirmi_dort_saat;
   $("vet-aktif").checked = v ? v.aktif : true;
+  $("vet-herkes").checked = !!v?.herkese_acik;
   $("vet-kaydet").textContent = v ? (v.basvuru ? "Onayla ve kaydet" : "Değişiklikleri kaydet") : "Veteriner ekle";
   if (v && v.basvuru) $("vet-aktif").checked = true;
   $("vet-vazgec").classList.toggle("gizli", !v);
@@ -457,6 +458,7 @@ $("vet-kaydet").addEventListener("click", async () => {
     kapanis: $("vet-kapanis").value || "18:00",
     yirmi_dort_saat: $("vet-724").checked,
     aktif: $("vet-aktif").checked,
+    herkese_acik: $("vet-herkes").checked,
   };
   if (govde.ad.length < 2) {
     $("vet-mesaj").textContent = "Veterinerin adını yazın.";

@@ -284,6 +284,7 @@ class VeterinerIstek(BaseModel):
     kapanis: str = Field(default="18:00", pattern=SAAT_DESENI)
     yirmi_dort_saat: bool = False
     aktif: bool = True
+    herkese_acik: bool = False   # PK-59: telefon girişsiz ziyaretçilere de görünsün
 
 
 class VeterinerKaydi(BaseModel):
@@ -299,7 +300,11 @@ class VeterinerKaydi(BaseModel):
     yirmi_dort_saat: bool
     aktif: bool
     su_an_acik: bool
-    basvuru: bool = False   # PK-57: kendi başvurdu, henüz onaylanmadı
+    basvuru: bool = False
+    herkese_acik: bool = False
+    teslim_toplam: int = 0          # PK-59: bu veterinere ulaştırılan hayvan sayısı
+    teslim_30g: int = 0
+    son_teslim: datetime | None = None   # PK-57: kendi başvurdu, henüz onaylanmadı
 
 
 class YardimIstek(BaseModel):
@@ -361,6 +366,7 @@ class VeterinerBasvuru(BaseModel):
     acilis: str = Field(default="09:00", pattern=SAAT_DESENI)
     kapanis: str = Field(default="18:00", pattern=SAAT_DESENI)
     yirmi_dort_saat: bool = False
+    herkese_acik: bool = Field(default=False, description="Telefon QR okutan herkese de gösterilsin")
     izin: bool = Field(description="Telefonun giriş yapmış gönüllülerle paylaşılmasına izin")
 
 
@@ -370,3 +376,24 @@ class YardimOlayKaydi(BaseModel):
     kim: str | None
     veteriner: str | None
     tarih: datetime
+
+
+# PK-59: Veterinerin tedavi geçmişi ve çağrının herkese açık durumu
+class TedaviKaydi(BaseModel):
+    tarih: datetime
+    bolge: str | None
+    aciklama: str
+
+
+class CagriDurumu(BaseModel):
+    id: int
+    durum: str
+    aciliyet: str
+    bildiren_sayisi: int
+    veteriner: str | None
+    tarih: datetime
+    guncelleme: datetime
+
+
+class TamamlaIstek(BaseModel):
+    veteriner_id: int | None = None

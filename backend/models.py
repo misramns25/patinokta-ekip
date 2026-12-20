@@ -110,6 +110,8 @@ class Veteriner(Base):
     kapanis: Mapped[str] = mapped_column(String(5), default="18:00")  # gece yarısını geçebilir (ör. 20:00–02:00)
     yirmi_dort_saat: Mapped[bool] = mapped_column(Boolean, default=False)
     aktif: Mapped[bool] = mapped_column(Boolean, default=True)
+    # PK-59: telefon QR okutan herkese gösterilsin mi (veterinerin ayrı izni)
+    herkese_acik: Mapped[bool] = mapped_column(Boolean, default=False)
     # PK-57: kendi başvurusuyla gelen kayıtlar (belediye onaylayana kadar aktif=False)
     basvuru_tarihi: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     basvuru_izi: Mapped[str | None] = mapped_column(String(64), nullable=True)

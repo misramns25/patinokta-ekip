@@ -29,3 +29,9 @@
 .dugmeler select { width: auto; flex: 1; min-width: 160px; }
 .vet-liste li.kapali-vet { opacity: .7; }
 .vet-bagis p { margin: 0 0 12px; }
+
+/* PK-59 */
+.vet-aktiflik { font-size: 13px; color: var(--yazi); }
+.tedavi-liste { margin: 2px 0 0; padding-left: 20px; display: grid; gap: 3px; font-size: 13px; }
+.tedavi-liste small { color: var(--soluk); }
+.vet-liste .tedavi-liste li { border: 0; padding: 0; background: none; display: list-item; border-radius: 0; }

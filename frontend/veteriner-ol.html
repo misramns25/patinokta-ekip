@@ -6,9 +6,9 @@
   <title>PatiKap – Gönüllü veteriner ol</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="/static/css/stil.css?v=58">
-  <link rel="stylesheet" href="/static/css/bagis.css?v=57">
-  <link rel="stylesheet" href="/static/css/veteriner.css?v=58">
+  <link rel="stylesheet" href="/static/css/stil.css?v=59">
+  <link rel="stylesheet" href="/static/css/bagis.css?v=59">
+  <link rel="stylesheet" href="/static/css/veteriner.css?v=59">
 </head>
 <body>
   <header class="ust">
@@ -20,7 +20,7 @@
     <section class="bagis-ust vet-ust">
       <h2>Gönüllü veteriner ol 🩺</h2>
       <p>Hasta ya da yaralı bir sokak hayvanını bulan gönüllüler, o an açık olan gönüllü veterinerleri listede görür ve arar. Çalışma saatlerini yaz; listede yalnızca açık olduğun saatlerde "Şu an açık" görünürsün.</p>
-      <p class="acil-not">Başvurun belediye onaylayınca listede görünür. Telefonun yalnızca giriş yapmış gönüllülere gösterilir, herkese açık değildir.</p>
+      <p class="acil-not">Başvurun belediye onaylayınca listede görünür. Telefonun varsayılan olarak yalnızca giriş yapmış gönüllülere gösterilir; istersen QR okutan herkese açabilirsin.</p>
     </section>
 
     <section class="kart">
@@ -42,13 +42,14 @@
         </div>
         <label class="hap tek"><input type="checkbox" id="yirmi-dort"> 7/24 ulaşılabilirim</label>
         <label class="hap tek izin"><input type="checkbox" id="izin"> Telefonumun giriş yapmış PatiKap gönüllüleriyle paylaşılmasına izin veriyorum</label>
+        <label class="hap tek"><input type="checkbox" id="herkese-acik"> İsteğe bağlı: telefonum QR okutan herkese de gösterilsin (girişsiz yoldan geçenler de arayabilsin)</label>
         <button class="btn" type="submit" id="gonder">Başvur</button>
         <p id="mesaj" class="mesaj" role="status"></p>
       </form>
     </section>
   </main>
 
-  <script src="/static/js/ortak.js?v=58"></script>
+  <script src="/static/js/ortak.js?v=59"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     apiGetir("/api/lokasyonlar").then((liste) => {
@@ -67,7 +68,7 @@
             ad: $("ad").value.trim(), telefon: $("telefon").value.trim(), klinik: $("klinik").value.trim() || null,
             lokasyon_id: $("bolge").value ? Number($("bolge").value) : null, adres: $("adres").value.trim() || null,
             acilis: $("acilis").value || "09:00", kapanis: $("kapanis").value || "18:00",
-            yirmi_dort_saat: $("yirmi-dort").checked, izin: true,
+            yirmi_dort_saat: $("yirmi-dort").checked, herkese_acik: $("herkese-acik").checked, izin: true,
           }),
         });
         yaz(`😻 ${v.mesaj}`, "tamam");

@@ -66,10 +66,12 @@ $("cagri-form").addEventListener("submit", async (olay) => {
       ? "🙏 Çağrın gönüllülere iletildi. Acilse aşağıdaki açık veterinerlerden birini de arayabilirsin."
       : `🙏 Bu hayvan için az önce açılmış bir çağrı vardı; bildirimin ona eklendi (${c.bildiren_sayisi} kişi bildirdi).` +
         (c.durum === "ustlenildi" ? " Bir gönüllü zaten yolda." : ""), "tamam");
+    cagriKaydet(c.id);
     $("cagri-form").reset();
     konum = null;
     $("konum-durum").textContent = "";
     cagrilariYukle();
+    benimCagrilarim();
   } catch (e) {
     mesajYaz("cagri-mesaj", e.message, "hata");
   } finally {
@@ -89,7 +91,8 @@ function cagriSatiri(c) {
     dugmeler = `<select data-vet="${c.id}" aria-label="Götüreceğin veteriner"><option value="">Veteriner seç (isteğe bağlı)</option>${vetSecenek}</select>
       <button class="btn kucuk" data-islem="ustlen" data-id="${c.id}" type="button">🙋‍♀️ Ben götürüyorum</button>`;
   } else if (c.benim) {
-    dugmeler = `<button class="btn kucuk" data-islem="tamamla" data-id="${c.id}" type="button">✅ Veterinere teslim ettim</button>
+    dugmeler = `${c.veteriner ? "" : `<select data-teslim-vet="${c.id}" aria-label="Teslim ettiğin veteriner"><option value="">Hangi veterinere?</option>${vetSecenek}</select>`}
+      <button class="btn kucuk" data-islem="tamamla" data-id="${c.id}" type="button">✅ Veterinere teslim ettim</button>
       <button class="btn kucuk ikincil" data-islem="birak" data-id="${c.id}" type="button">Başkası götürsün</button>`;
   }
   return `<li class="${c.aciliyet === "acil" ? "acil" : ""} ${c.benim ? "benim" : ""}">
@@ -126,12 +129,14 @@ $("cagri-liste").addEventListener("click", async (olay) => {
   if (!buton) return;
   const { islem, id } = buton.dataset;
   const secim = document.querySelector(`select[data-vet="${id}"]`);
+  const teslimVet = document.querySelector(`select[data-teslim-vet="${id}"]`);
   buton.disabled = true;
   try {
     await apiGetir(`/api/yardim/${id}/${islem}`, yetkili({
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: islem === "ustlen" ? JSON.stringify({ veteriner_id: secim && secim.value ? Number(secim.value) : null }) : null,
+      body: islem === "ustlen" ? JSON.stringify({ veteriner_id: secim && secim.value ? Number(secim.value) : null })
+        : islem === "tamamla" ? JSON.stringify({ veteriner_id: teslimVet && teslimVet.value ? Number(teslimVet.value) : null }) : null,
     }));
     mesajYaz("liste-mesaj", islem === "ustlen" ? "Teşekkürler! Çağrı senin üzerinde; diğer gönüllüler de bunu görüyor."
       : islem === "tamamla" ? "Harikasın! 😻 Çağrı kapatıldı." : "Çağrı tekrar açıldı, başka bir gönüllü üstlenebilir.", "tamam");
@@ -145,15 +150,60 @@ $("cagri-liste").addEventListener("click", async (olay) => {
 function vetSatiri(v) {
   const saat = v.yirmi_dort_saat ? "7/24 açık" : `${v.acilis}–${v.kapanis}`;
   const tel = v.telefon
-    ? `<a class="btn kucuk" href="tel:${esc(v.telefon.replace(/\s/g, ""))}">📞 ${esc(v.telefon)}</a>` : "";
+    ? `<a class="btn kucuk" href="tel:${esc(v.telefon.replace(/\s/g, ""))}">📞 ${esc(v.telefon)}</a>`
+    : `<small class="bos-durum">📞 Telefon gönüllülere açık · <a href="/gonullu">gönüllü girişi</a></small>`;
+  const aktiflik = v.teslim_toplam
+    ? `🐾 Son 30 günde <b>${v.teslim_30g}</b> · toplam <b>${v.teslim_toplam}</b> hayvan · son teslim ${zamanMetni(v.son_teslim)}`
+    : "🐾 Henüz kayıtlı teslim yok";
   return `<li class="${v.su_an_acik ? "" : "kapali-vet"}">
     <div class="satir-ust">
       <b>🩺 ${esc(v.ad)}</b>
       <span class="etiket ${v.su_an_acik ? "acik" : "kapali"}">${v.su_an_acik ? "Şu an açık" : "Şu an kapalı"}</span>
     </div>
     <div class="bos-durum">${[v.klinik, v.bolge, v.adres].filter(Boolean).map(esc).join(" · ")} · ${saat}</div>
-    ${tel ? `<div class="dugmeler">${tel}</div>` : ""}
+    <div class="vet-aktiflik">${aktiflik}</div>
+    <div class="dugmeler">${tel}
+      ${v.teslim_toplam ? `<button class="btn kucuk ikincil" type="button" data-tedavi="${v.id}">Tedavi geçmişi</button>` : ""}</div>
+    <ol class="tedavi-liste gizli" id="tedavi-${v.id}"></ol>
   </li>`;
+}
+
+$("vet-liste").addEventListener("click", async (olay) => {
+  const b = olay.target.closest("button[data-tedavi]");
+  if (!b) return;
+  const liste = $(`tedavi-${b.dataset.tedavi}`);
+  if (!liste.classList.contains("gizli")) { liste.classList.add("gizli"); return; }
+  try {
+    const kayitlar = await apiGetir(`/api/veterinerler/${b.dataset.tedavi}/gecmis`);
+    liste.innerHTML = kayitlar.map((k) =>
+      `<li><small>${esc(new Date(k.tarih + "Z").toLocaleDateString("tr-TR"))}${k.bolge ? ` · ${esc(k.bolge)}` : ""}</small> ${esc(k.aciklama)}</li>`).join("");
+    liste.classList.remove("gizli");
+  } catch (e) { liste.innerHTML = `<li class="bos-durum">${esc(e.message)}</li>`; liste.classList.remove("gizli"); }
+});
+
+/* ---------- PK-59: Açtığım çağrılar (girişsiz de çalışır, bu tarayıcıda saklanır) ---------- */
+const CAGRI_ANAHTAR = "patikap_cagrilarim";
+function cagrilarim() {
+  try { return JSON.parse(localStorage.getItem(CAGRI_ANAHTAR) || "[]"); } catch { return []; }
+}
+function cagriKaydet(id) {
+  const liste = [id, ...cagrilarim().filter((x) => x !== id)].slice(0, 10);
+  try { localStorage.setItem(CAGRI_ANAHTAR, JSON.stringify(liste)); } catch { /* depolama kapalı */ }
+}
+const DURUM_METNI = {
+  acik: "🔴 Gönüllü bekleniyor", ustlenildi: "🟡 Bir gönüllü hayvanı götürüyor",
+  tamamlandi: "✅ Veterinere ulaştı", iptal: "✖️ Kapatıldı",
+};
+async function benimCagrilarim() {
+  const idler = cagrilarim();
+  if (!idler.length) return;
+  const durumlar = (await Promise.all(idler.map((id) => apiGetir(`/api/yardim/${id}/durum`).catch(() => null)))).filter(Boolean);
+  if (!durumlar.length) return;
+  $("benim-liste").innerHTML = durumlar.map((d) => `
+    <li><div class="satir-ust"><b>${DURUM_METNI[d.durum] || esc(d.durum)}${d.veteriner ? ` · ${esc(d.veteriner)}` : ""}</b>
+      <small class="bos-durum">açıldı ${zamanMetni(d.tarih)} · güncellendi ${zamanMetni(d.guncelleme)}</small></div>
+      ${d.bildiren_sayisi > 1 ? `<small class="bos-durum">👥 ${d.bildiren_sayisi} kişi bildirdi</small>` : ""}</li>`).join("");
+  $("benim-kart").classList.remove("gizli");
 }
 
 async function veterinerleriYukle() {
@@ -163,13 +213,13 @@ async function veterinerleriYukle() {
   const goster = $("yalniz-acik").checked ? veterinerler.filter((v) => v.su_an_acik) : veterinerler;
   $("vet-liste").innerHTML = goster.length ? goster.map(vetSatiri).join("")
     : `<li class="bos-durum">${$("yalniz-acik").checked ? "Şu an açık gönüllü veteriner yok." : "Henüz gönüllü veteriner eklenmedi."}</li>`;
-  $("vet-giris").classList.toggle("gizli", !!token || !veterinerler.length);
 }
 $("yalniz-acik").addEventListener("change", veterinerleriYukle);
 
 (async () => {
   bolgeleriYukle();
+  benimCagrilarim();
   await veterinerleriYukle();
   cagrilariYukle();
-  setInterval(() => { veterinerleriYukle(); cagrilariYukle(); }, 60000);
+  setInterval(() => { veterinerleriYukle(); cagrilariYukle(); benimCagrilarim(); }, 60000);
 })();

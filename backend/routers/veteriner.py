@@ -20,7 +20,7 @@ from auth import belediye_gerekli, istege_bagli_kullanici, mevcut_kullanici
 from database import get_db
 from models import Kullanici, Lokasyon, Veteriner, YardimCagrisi, YardimOlay, simdi_utc
 from routers.kap import cihaz_izi
-from schemas import UstlenIstek, VeterinerBasvuru, VeterinerIstek, VeterinerKaydi, YardimIstek, YardimKaydi, YardimOlayKaydi
+from schemas import CagriDurumu, TamamlaIstek, TedaviKaydi, UstlenIstek, VeterinerBasvuru, VeterinerIstek, VeterinerKaydi, YardimIstek, YardimKaydi, YardimOlayKaydi
 
 router = APIRouter(prefix="/api", tags=["veteriner ve yardım"])
 
@@ -51,7 +51,16 @@ def su_an_acik(vet: Veteriner, simdi: datetime | None = None) -> bool:
 
 def _vet_kaydi(db: Session, vet: Veteriner, telefon_goster: bool) -> VeterinerKaydi:
     bolge = db.get(Lokasyon, vet.lokasyon_id).ad if vet.lokasyon_id else None
-    return VeterinerKaydi(id=vet.id, ad=vet.ad, klinik=vet.klinik, telefon=vet.telefon if telefon_goster else None,
+    teslim = select(func.count(YardimCagrisi.id)).where(YardimCagrisi.veteriner_id == vet.id,
+                                                        YardimCagrisi.durum == "tamamlandi")
+    teslim_toplam = db.scalar(teslim) or 0
+    teslim_30g = db.scalar(teslim.where(YardimCagrisi.guncelleme > simdi_utc() - timedelta(days=30))) or 0
+    son_teslim = db.scalar(select(func.max(YardimCagrisi.guncelleme)).where(
+        YardimCagrisi.veteriner_id == vet.id, YardimCagrisi.durum == "tamamlandi"))
+    return VeterinerKaydi(id=vet.id, ad=vet.ad, klinik=vet.klinik,
+                          telefon=vet.telefon if (telefon_goster or vet.herkese_acik) else None,
+                          herkese_acik=vet.herkese_acik, teslim_toplam=teslim_toplam, teslim_30g=teslim_30g,
+                          son_teslim=son_teslim,
                           bolge=bolge, lokasyon_id=vet.lokasyon_id, adres=vet.adres, acilis=vet.acilis,
                           kapanis=vet.kapanis, yirmi_dort_saat=vet.yirmi_dort_saat, aktif=vet.aktif,
                           su_an_acik=su_an_acik(vet), basvuru=bool(vet.basvuru_tarihi) and not vet.aktif)
@@ -64,7 +73,7 @@ def veterinerler(yalniz_acik: bool = Query(False, description="Yalnızca şu an 
              for v in db.scalars(select(Veteriner).where(Veteriner.aktif.is_(True)).order_by(Veteriner.ad))]
     if yalniz_acik:
         liste = [v for v in liste if v.su_an_acik]
-    return sorted(liste, key=lambda v: not v.su_an_acik)
+    return sorted(liste, key=lambda v: (not v.su_an_acik, -v.teslim_30g))
 
 
 @router.post("/veteriner-basvuru", status_code=201, summary="Gönüllü veteriner olarak başvur")
@@ -82,6 +91,20 @@ def veteriner_basvuru(istek: VeterinerBasvuru, request: Request, db: Session = D
     db.add(Veteriner(**veri, aktif=False, basvuru_izi=cihaz_izi(request), basvuru_tarihi=simdi_utc()))
     db.commit()
     return {"mesaj": "Teşekkürler! Başvurun belediyeye iletildi; onaylanınca gönüllü veteriner listesinde görüneceksin."}
+
+
+@router.get("/veterinerler/{vet_id}/gecmis", response_model=list[TedaviKaydi],
+            summary="Veterinere ulaştırılan son hayvanlar (herkese açık)")
+def tedavi_gecmisi(vet_id: int, db: Session = Depends(get_db)):
+    """PK-59: Veterinerin aktifliği şeffaf olsun; kişisel bilgi (telefon, konum, kim götürdü) gösterilmez."""
+    vet = db.get(Veteriner, vet_id)
+    if vet is None or not vet.aktif:
+        raise HTTPException(status_code=404, detail="Veteriner bulunamadı")
+    cagrilar = db.scalars(select(YardimCagrisi).where(YardimCagrisi.veteriner_id == vet_id,
+                                                       YardimCagrisi.durum == "tamamlandi")
+                          .order_by(YardimCagrisi.guncelleme.desc()).limit(10)).all()
+    return [TedaviKaydi(tarih=c.guncelleme, bolge=db.get(Lokasyon, c.lokasyon_id).ad if c.lokasyon_id else None,
+                        aciklama=c.aciklama if len(c.aciklama) <= 80 else c.aciklama[:77] + "…") for c in cagrilar]
 
 
 # ---------- Belediye: veteriner yönetimi ----------
@@ -237,6 +260,15 @@ def _cagri(db: Session, cagri_id: int) -> YardimCagrisi:
     return c
 
 
+@router.get("/yardim/{cagri_id}/durum", response_model=CagriDurumu, summary="Açtığım çağrının durumu (herkese açık)")
+def cagri_durumu(cagri_id: int, db: Session = Depends(get_db)):
+    """PK-59: Girişsiz kullanıcı (QR okutan) açtığı çağrının ne olduğunu takip eder; kişisel bilgi dönmez."""
+    c = _cagri(db, cagri_id)
+    return CagriDurumu(id=c.id, durum=c.durum, aciliyet=c.aciliyet, bildiren_sayisi=c.bildiren_sayisi or 1,
+                       veteriner=db.get(Veteriner, c.veteriner_id).ad if c.veteriner_id else None,
+                       tarih=c.tarih, guncelleme=c.guncelleme)
+
+
 @router.post("/yardim/{cagri_id}/ustlen", response_model=YardimKaydi, summary="Ben götürüyorum (çağrıyı üstlen)")
 def ustlen(cagri_id: int, istek: UstlenIstek, kullanici: Kullanici = Depends(mevcut_kullanici),
            db: Session = Depends(get_db)):
@@ -269,7 +301,7 @@ def _ustlenenin_islemi(db: Session, cagri_id: int, kullanici: Kullanici, degerle
     if sonuc.rowcount == 0:
         db.rollback()
         raise HTTPException(status_code=403, detail="Bu çağrıyı yalnızca üstlenen gönüllü değiştirebilir")
-    olay_yaz(db, cagri_id, olay, kullanici)
+    olay_yaz(db, cagri_id, olay, kullanici, degerler.get("veteriner_id"))
     db.commit()
     c = _cagri(db, cagri_id)
     db.refresh(c)
@@ -283,8 +315,16 @@ def birak(cagri_id: int, kullanici: Kullanici = Depends(mevcut_kullanici), db: S
 
 
 @router.post("/yardim/{cagri_id}/tamamla", response_model=YardimKaydi, summary="Hayvanı veterinere teslim ettim")
-def tamamla(cagri_id: int, kullanici: Kullanici = Depends(mevcut_kullanici), db: Session = Depends(get_db)):
-    return _ustlenenin_islemi(db, cagri_id, kullanici, {"durum": "tamamlandi"}, "tamamlandi")
+def tamamla(cagri_id: int, istek: TamamlaIstek | None = None, kullanici: Kullanici = Depends(mevcut_kullanici),
+            db: Session = Depends(get_db)):
+    """Götürülen veteriner üstlenirken seçilmediyse burada seçilir; tedavi geçmişine bu yazılır."""
+    degerler = {"durum": "tamamlandi"}
+    if istek and istek.veteriner_id is not None:
+        vet = db.get(Veteriner, istek.veteriner_id)
+        if vet is None or not vet.aktif:
+            raise HTTPException(status_code=404, detail="Veteriner bulunamadı")
+        degerler["veteriner_id"] = vet.id
+    return _ustlenenin_islemi(db, cagri_id, kullanici, degerler, "tamamlandi")
 
 
 @router.get("/yardim/{cagri_id}/gecmis", response_model=list[YardimOlayKaydi], summary="Çağrının kayıt geçmişi")

@@ -91,6 +91,7 @@ CREATE TABLE veteriner (
     kapanis          VARCHAR(5)  NOT NULL DEFAULT '18:00',   -- gece yarısını geçebilir
     yirmi_dort_saat  BOOLEAN     NOT NULL DEFAULT FALSE,
     aktif            BOOLEAN     NOT NULL DEFAULT TRUE,
+    herkese_acik     BOOLEAN     NOT NULL DEFAULT FALSE,    -- PK-59: telefon girişsiz ziyaretçilere de görünsün (veterinerin izniyle)
     basvuru_tarihi   TIMESTAMP,                              -- PK-57: kendi başvurusu (onaylanana kadar aktif=FALSE)
     basvuru_izi      VARCHAR(64)
 );

@@ -6,9 +6,9 @@
   <title>PatiKap – Veteriner ve yardımlaşma ağı</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="/static/css/stil.css?v=58">
-  <link rel="stylesheet" href="/static/css/bagis.css?v=52">
-  <link rel="stylesheet" href="/static/css/veteriner.css?v=58">
+  <link rel="stylesheet" href="/static/css/stil.css?v=59">
+  <link rel="stylesheet" href="/static/css/bagis.css?v=59">
+  <link rel="stylesheet" href="/static/css/veteriner.css?v=59">
 </head>
 <body>
   <header class="ust">
@@ -56,6 +56,12 @@
       </form>
     </section>
 
+    <!-- PK-59: girişsiz kullanıcı açtığı çağrıyı izler -->
+    <section class="kart gizli" id="benim-kart">
+      <h2>Açtığım çağrılar</h2>
+      <ul id="benim-liste" class="cagri-liste"></ul>
+    </section>
+
     <!-- 2) Açık çağrılar (gönüllüler) -->
     <section class="kart">
       <h2>Yardım bekleyen hayvanlar</h2>
@@ -69,7 +75,7 @@
       <h2>Gönüllü veterinerler</h2>
       <label class="hap tek"><input type="checkbox" id="yalniz-acik"> Yalnızca şu an açık olanlar</label>
       <ul id="vet-liste" class="vet-liste"></ul>
-      <p id="vet-giris" class="bos-durum gizli">Telefon numaralarını görmek için <a href="/gonullu">gönüllü girişi</a> yap.</p>
+      <p class="bos-durum">🐾 sayıları, gönüllülerin o veterinere ulaştırdığı hayvanlardır. "Tedavi geçmişi"nde son teslimleri görebilirsin.</p>
     </section>
 
     <section class="kart vet-bagis">
@@ -79,7 +85,7 @@
     </section>
   </main>
 
-  <script src="/static/js/ortak.js?v=58"></script>
-  <script src="/static/js/veteriner.js?v=58"></script>
+  <script src="/static/js/ortak.js?v=59"></script>
+  <script src="/static/js/veteriner.js?v=59"></script>
 </body>
 </html>
