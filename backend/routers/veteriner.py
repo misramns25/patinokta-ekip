@@ -35,7 +35,7 @@ def _dakika(saat: str) -> int:
 
 def su_an_acik(vet: Veteriner, simdi: datetime | None = None) -> bool:
     """Çalışma saatine göre şu an açık mı? Gece yarısını geçen saatleri de (20:00–02:00) anlar."""
-    if not vet.aktif:
+    if not vet.aktif or vet.musait is False:
         return False
     if vet.yirmi_dort_saat:
         return True
@@ -49,7 +49,7 @@ def su_an_acik(vet: Veteriner, simdi: datetime | None = None) -> bool:
     return an >= ac or an < kapa
 
 
-def _vet_kaydi(db: Session, vet: Veteriner, telefon_goster: bool) -> VeterinerKaydi:
+def _vet_kaydi(db: Session, vet: Veteriner, telefon_goster: bool, ozel: bool = False) -> VeterinerKaydi:
     bolge = db.get(Lokasyon, vet.lokasyon_id).ad if vet.lokasyon_id else None
     teslim = select(func.count(YardimCagrisi.id)).where(YardimCagrisi.veteriner_id == vet.id,
                                                         YardimCagrisi.durum == "tamamlandi")
@@ -59,7 +59,9 @@ def _vet_kaydi(db: Session, vet: Veteriner, telefon_goster: bool) -> VeterinerKa
         YardimCagrisi.veteriner_id == vet.id, YardimCagrisi.durum == "tamamlandi"))
     return VeterinerKaydi(id=vet.id, ad=vet.ad, klinik=vet.klinik,
                           telefon=vet.telefon if (telefon_goster or vet.herkese_acik) else None,
-                          herkese_acik=vet.herkese_acik, teslim_toplam=teslim_toplam, teslim_30g=teslim_30g,
+                          herkese_acik=vet.herkese_acik, musait=vet.musait is not False,
+                          hesap_bagli=vet.kullanici_id is not None, email=vet.email if ozel else None,
+                          teslim_toplam=teslim_toplam, teslim_30g=teslim_30g,
                           son_teslim=son_teslim,
                           bolge=bolge, lokasyon_id=vet.lokasyon_id, adres=vet.adres, acilis=vet.acilis,
                           kapanis=vet.kapanis, yirmi_dort_saat=vet.yirmi_dort_saat, aktif=vet.aktif,
@@ -111,7 +113,7 @@ def tedavi_gecmisi(vet_id: int, db: Session = Depends(get_db)):
 @router.get("/panel/veterinerler", response_model=list[VeterinerKaydi], summary="Tüm veterinerler (belediye)",
             dependencies=[Depends(belediye_gerekli)], tags=["belediye paneli"])
 def panel_veterinerler(db: Session = Depends(get_db)):
-    return [_vet_kaydi(db, v, True) for v in db.scalars(select(Veteriner).order_by(Veteriner.ad))]
+    return [_vet_kaydi(db, v, True, ozel=True) for v in db.scalars(select(Veteriner).order_by(Veteriner.ad))]
 
 
 def telefon_rakamlari(telefon: str | None) -> str:
@@ -130,6 +132,27 @@ def _ayni_telefon_kontrol(db: Session, telefon: str | None, haric_id: int | None
             raise HTTPException(status_code=409, detail=f"Bu telefon numarasıyla {durum} zaten var ({v.ad})")
 
 
+def _email_kontrol(db: Session, email: str | None, haric_id: int | None = None) -> str | None:
+    """PK-67: Bir e-posta yalnızca bir veteriner kaydına bağlanabilir."""
+    if not email:
+        return None
+    email = email.strip().lower()
+    baska = db.scalar(select(Veteriner).where(func.lower(Veteriner.email) == email))
+    if baska is not None and baska.id != haric_id:
+        raise HTTPException(status_code=409, detail=f"Bu e-posta başka bir veteriner kaydında var ({baska.ad})")
+    return email
+
+
+def _bekleyen_hesap(db: Session, email: str | None) -> int | None:
+    """Veteriner hesabı önce açıldıysa, belediye e-postayı yazınca kayda bağlanır."""
+    if not email:
+        return None
+    k = db.scalar(select(Kullanici).where(Kullanici.email == email, Kullanici.rol == "veteriner"))
+    if k is None or db.scalar(select(Veteriner.id).where(Veteriner.kullanici_id == k.id)):
+        return None
+    return k.id
+
+
 def _lokasyon_kontrol(db: Session, lokasyon_id: int | None):
     if lokasyon_id is not None and db.get(Lokasyon, lokasyon_id) is None:
         raise HTTPException(status_code=404, detail="Bölge bulunamadı")
@@ -140,10 +163,13 @@ def _lokasyon_kontrol(db: Session, lokasyon_id: int | None):
 def veteriner_ekle(istek: VeterinerIstek, db: Session = Depends(get_db)):
     _lokasyon_kontrol(db, istek.lokasyon_id)
     _ayni_telefon_kontrol(db, istek.telefon)
-    vet = Veteriner(**istek.model_dump())
+    veri = istek.model_dump()
+    veri["email"] = _email_kontrol(db, istek.email)
+    vet = Veteriner(**veri)
+    vet.kullanici_id = _bekleyen_hesap(db, vet.email)
     db.add(vet)
     db.commit()
-    return _vet_kaydi(db, vet, True)
+    return _vet_kaydi(db, vet, True, ozel=True)
 
 
 @router.put("/panel/veterinerler/{vet_id}", response_model=VeterinerKaydi, summary="Veteriner bilgisini güncelle (belediye)",
@@ -154,10 +180,14 @@ def veteriner_guncelle(vet_id: int, istek: VeterinerIstek, db: Session = Depends
         raise HTTPException(status_code=404, detail="Veteriner bulunamadı")
     _lokasyon_kontrol(db, istek.lokasyon_id)
     _ayni_telefon_kontrol(db, istek.telefon, haric_id=vet.id)
-    for alan, deger in istek.model_dump().items():
+    veri = istek.model_dump()
+    veri["email"] = _email_kontrol(db, istek.email, haric_id=vet.id)
+    for alan, deger in veri.items():
         setattr(vet, alan, deger)
+    if vet.kullanici_id is None:
+        vet.kullanici_id = _bekleyen_hesap(db, vet.email)
     db.commit()
-    return _vet_kaydi(db, vet, True)
+    return _vet_kaydi(db, vet, True, ozel=True)
 
 
 # ---------- Yardım çağrıları ----------

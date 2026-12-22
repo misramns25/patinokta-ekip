@@ -62,6 +62,12 @@ def sutunlari_guncelle() -> None:
             baglanti.execute(text("ALTER TABLE yardim_cagrisi ADD COLUMN bildiren_sayisi INTEGER NOT NULL DEFAULT 1"))
         log.info("yardim_cagrisi.bildiren_sayisi sütunu eklendi")
     vet_sutunlari = {s["name"] for s in inspect(engine).get_columns("veteriner")}
+    for sutun, tanim in (("email", "VARCHAR(150)"), ("kullanici_id", "INTEGER REFERENCES kullanici(id)"),
+                         ("musait", "BOOLEAN NOT NULL DEFAULT TRUE")):   # PK-67
+        if sutun not in vet_sutunlari:
+            with engine.begin() as baglanti:
+                baglanti.execute(text(f"ALTER TABLE veteriner ADD COLUMN {sutun} {tanim}"))
+            log.info("veteriner.%s sütunu eklendi", sutun)
     if "herkese_acik" not in vet_sutunlari:   # PK-59
         with engine.begin() as baglanti:
             baglanti.execute(text("ALTER TABLE veteriner ADD COLUMN herkese_acik BOOLEAN NOT NULL DEFAULT FALSE"))

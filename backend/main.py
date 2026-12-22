@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from baslangic import hazirla
-from routers import foto, giris, kap, panel, bagis, veteriner, etki
+from routers import foto, giris, kap, panel, bagis, veteriner, veteriner_hesap, etki
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -91,6 +91,7 @@ app.include_router(panel.router)
 app.include_router(foto.router)
 app.include_router(bagis.router)
 app.include_router(veteriner.router)
+app.include_router(veteriner_hesap.router)
 app.include_router(etki.router)
 app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
 

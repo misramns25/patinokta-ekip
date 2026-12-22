@@ -35,3 +35,24 @@
 .tedavi-liste { margin: 2px 0 0; padding-left: 20px; display: grid; gap: 3px; font-size: 13px; }
 .tedavi-liste small { color: var(--soluk); }
 .vet-liste .tedavi-liste li { border: 0; padding: 0; background: none; display: list-item; border-radius: 0; }
+
+/* PK-67: veteriner girişi ve sayfası */
+.sekmeler { display: flex; gap: 8px; margin-bottom: 12px; }
+.sekmeler .btn { flex: 1; }
+.sekmeler .btn:not(.aktif) { background: #e6f2f0; color: var(--vurgu); }
+#giris-form .btn[type=submit], #basvur-form .btn[type=submit], #profil-form .btn[type=submit] { margin-top: 14px; width: 100%; }
+.bilgi-kutu { background: #FFF4E5; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin: 0 0 6px; }
+.yeni-basvuru { margin-top: 10px; }
+.yeni-basvuru summary { cursor: pointer; font-weight: 700; color: var(--vurgu); }
+.musait-anahtar { display: inline-flex; align-items: center; gap: 10px; margin: 12px 0 0; cursor: pointer; color: #fff; font-weight: 700; }
+.musait-anahtar input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.anahtar { width: 50px; height: 28px; border-radius: 999px; background: rgba(255,255,255,.35); position: relative; transition: background .2s; }
+.anahtar::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.musait-anahtar input:checked + .anahtar { background: #4FC6BD; }
+.musait-anahtar input:checked + .anahtar::after { transform: translateX(22px); }
+.musait-anahtar input:focus-visible + .anahtar { outline: 3px solid #fff; outline-offset: 2px; }
+.etki-ozet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.etki-ozet div { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 14px; padding: 12px; text-align: center; }
+.etki-ozet strong { display: block; font-family: "Fredoka", sans-serif; font-size: 26px; color: var(--vurgu); }
+.etki-ozet span { font-size: 13px; color: var(--soluk); }
+.alt-baslik { font-size: 16px; margin: 18px 0 8px; }

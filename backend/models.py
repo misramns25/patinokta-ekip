@@ -49,7 +49,7 @@ class Kullanici(Base):
     ad: Mapped[str] = mapped_column(String(100))
     email: Mapped[str] = mapped_column(String(150), unique=True)
     sifre_hash: Mapped[str] = mapped_column(String(255))
-    rol: Mapped[str] = mapped_column(String(20))  # gonullu | belediye
+    rol: Mapped[str] = mapped_column(String(20))  # gonullu | belediye | veteriner
     # PK-45: Gönüllünün takip ettiği bölge (girişte önce bu bölge gösterilir)
     takip_lokasyon_id: Mapped[int | None] = mapped_column(ForeignKey("lokasyon.id"), nullable=True)
 
@@ -117,6 +117,11 @@ class Veteriner(Base):
     # PK-57: kendi başvurusuyla gelen kayıtlar (belediye onaylayana kadar aktif=False)
     basvuru_tarihi: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     basvuru_izi: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # PK-67: veterinerin kendi hesabı. Belediye e-postayı yazar; veteriner o e-postayla hesap açınca bağlanır.
+    email: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    kullanici_id: Mapped[int | None] = mapped_column(ForeignKey("kullanici.id"), nullable=True, unique=True)
+    # Veteriner kendisi "şu an hizmet veremiyorum" diyebilir (belediye onayı olan `aktif`ten ayrı)
+    musait: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
 class YardimCagrisi(Base):

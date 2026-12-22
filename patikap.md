@@ -78,7 +78,7 @@ PatiKap bir bilgi sistemi olmanın ötesinde bu **koordinasyon sorununu** çöze
 |---|---|---|
 | QR okutan ziyaretçi | Parktan geçen herkes | Kabın durumunu görür ve bildirir; yardım çağrısı açar, çağrısını takip eder; veterinerleri ve aktifliklerini görür; bağış sözü bırakır |
 | Gönüllü | Kayıtlı hayvanseverler | Yukarıdakilere ek olarak en yakın ve ilgi bekleyen kapları görür, bölge takip eder, katkılarını görür, yardım çağrılarını üstlenir, yeni çağrıda bildirim alır |
-| Gönüllü veteriner | Kliniği olan veteriner hekimler | Başvurur; onaylanınca çalışma saatleriyle listede görünür |
+| Gönüllü veteriner | Kliniği olan veteriner hekimler | Hesap açıp başvurur; onaylanınca listede görünür. Giriş yapınca kendisine gelen çağrıları ve bölgesindeki açık çağrıları görür, hayvanı teslim aldığını işaretler, profilini ve müsaitliğini günceller |
 | Belediye personeli | Veteriner İşleri, Park-Bahçeler | Kap ekler, QR etiketi indirir, arızaları kapatır, istatistikleri görür, veterinerleri onaylar, bağışları ve çağrıları yönetir, yedek alır |
 
 ## 5. Sistem nasıl çalışır?
@@ -137,7 +137,8 @@ flowchart LR
 - Yardım çağrısını girişsiz kullanıcı da açabilir ve durumunu takip edebilir.
 - Gönüllü "Ben götürüyorum" der; aynı çağrıyı aynı anda yalnızca bir kişi üstlenebilir.
 - Her çağrının kim, ne zaman ve ne yaptı bilgisini tutan bir kayıt geçmişi vardır.
-- Veteriner kendisi başvurur; belediye onaylayınca listede görünür.
+- Veteriner kendisi hesap açıp başvurur; belediye onaylayınca listede görünür. Belediyenin eklediği veteriner, belediyeye verdiği e-postayla hesap açınca kendi kaydına bağlanır.
+- Veterinerin kendi sayfası: kendisine getirilen çağrılar (çağrıyı açanın telefonuyla), bölgesindeki açık çağrılar, "Hayvanı teslim aldım", "şu an müsait değilim" anahtarı ve profil güncelleme.
 
 ### 6.4 Belediye paneli
 
@@ -188,7 +189,7 @@ flowchart LR
     ETKI["Etki raporu"] --> API
     API --> DB[("PostgreSQL, 9 tablo")]
     GH["GitHub"] -->|"otomatik dağıtım"| API
-    GH -->|"Actions: testler"| CI["77 test"]
+    GH -->|"Actions: testler"| CI["79 test"]
 ```
 
 | Tablo | Ne tutar? |
@@ -237,7 +238,7 @@ Her bağış sözü gerçekleşmez. Bir sözün gelme olasılığı şöyle hesa
 - Fotoğraflardaki konum bilgisi (EXIF) silinir.
 - Telefon numaraları:
   - Veteriner telefonu yalnızca giriş yapmış gönüllülere gösterilir. Veteriner ayrıca izin verirse herkese açılır.
-  - Çağrıyı açanın telefonunu yalnızca çağrıyı üstlenen gönüllü ve belediye görür.
+  - Çağrıyı açanın telefonunu yalnızca çağrıyı üstlenen gönüllü, hayvanın götürüldüğü veteriner ve belediye görür.
 - Etki raporu ve veteriner tedavi geçmişi kişisel bilgi içermez.
 - KVKK aydınlatma metni `/kvkk` adresindedir ve telefon ya da konum isteyen her formda bağlantısı vardır.
 - Gizli bilgiler (veritabanı adresi, JWT anahtarı, yönetici şifresi) kodda değil, sunucunun ortam değişkenlerinde tutulur.
@@ -255,14 +256,14 @@ Uygulamanın büyük bölümü lider tarafından Claude yardımıyla yazıldı. 
 
 ## 12. Sprintler ve Jira
 
-Proje Jira'da Scrum yöntemiyle, dört sprintte yürütüldü. Toplam 66 görev açıldı.
+Proje Jira'da Scrum yöntemiyle, dört sprintte yürütüldü. Toplam 67 görev açıldı.
 
 | Sprint | Odak | Örnek görevler |
 |---|---|---|
 | 1 – Analiz ve kurulum | Gereksinimler, şema, iskelet | PK-1 – PK-6 |
 | 2 – Temel akış | QR → bildirim → veritabanı | PK-7 – PK-12 |
 | 3 – Roller ve panel | Giriş, yetki, belediye paneli | PK-13 – PK-18 |
-| 4 – Tamamlama ve büyüme | Harita, test, yayın, veteriner ağı, bağış, etki raporu | PK-19 – PK-66 |
+| 4 – Tamamlama ve büyüme | Harita, test, yayın, veteriner ağı, bağış, etki raporu | PK-19 – PK-67 |
 
 Açık kalan görevler: PK-5 (ekran taslakları), PK-24 (rapor ve sunum videosu), PK-34 (rapor sorguları), PK-37 (CSV indirme), PK-38 (durum grafiği).
 
@@ -271,13 +272,13 @@ Açık kalan görevler: PK-5 (ekran taslakları), PK-24 (rapor ve sunum videosu)
 - Her commit mesajı Jira görev numarasıyla başlar (`PK-58 …`). Jira–GitHub bağlantısı sayesinde commit'ler ilgili görevin altında görünür.
 - `main` dalı her zaman çalışır durumdadır; Render her gönderimde siteyi otomatik günceller.
 - GitHub Actions:
-  - **Testler:** Her gönderimde ve pull request'te 77 test çalışır.
+  - **Testler:** Her gönderimde ve pull request'te 79 test çalışır.
   - **Siteyi uyanık tut:** 10 dakikada bir sağlık kontrolü yaparak ücretsiz sunucunun uyumasını önler.
 - Ekip üyeleri depoya ortak çalışan olarak eklidir ve kendi görevlerini kendi commit'leriyle gönderir.
 
 ## 14. Test ve kalite
 
-- **77 otomatik test** (pytest): bildirim kuralları, yetkiler, çakışma önleme, bağış tahmini, veteriner saatleri, çağrı geçmişi, yedek.
+- **79 otomatik test** (pytest): bildirim kuralları, yetkiler, çakışma önleme, bağış tahmini, veteriner saatleri, çağrı geçmişi, yedek.
 - **Tarayıcı testleri** (Playwright): QR akışı, panel, gönüllü ve veteriner sayfaları, telefon ve masaüstü görünümü.
 - Her değişiklik canlı sitede ayrıca kontrol edildi.
 
@@ -352,7 +353,7 @@ Yayındaki sitede `DATABASE_URL`, `JWT_SECRET`, `YONETICI_EMAIL` ve `YONETICI_SI
 
 - [x] Çalışan web sitesi: tanıtım sayfası, QR sayfası, harita, gönüllü, veteriner, bağış, etki raporu ve belediye paneli
 - [x] GitHub deposu, `README.md` ve bu belge
-- [x] Jira projesi: 4 sprint, 66 görev
+- [x] Jira projesi: 4 sprint, 67 görev
 - [x] Otomatik testler ve GitHub Actions
 - [x] Sunum slaytları ve sene sonu raporu
 - [ ] Rapordaki saha sonuçları ve sunum videosu (PK-24)

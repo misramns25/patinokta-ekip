@@ -94,7 +94,10 @@ CREATE TABLE veteriner (
     aktif            BOOLEAN     NOT NULL DEFAULT TRUE,
     herkese_acik     BOOLEAN     NOT NULL DEFAULT FALSE,    -- PK-59: telefon girişsiz ziyaretçilere de görünsün (veterinerin izniyle)
     basvuru_tarihi   TIMESTAMP,                              -- PK-57: kendi başvurusu (onaylanana kadar aktif=FALSE)
-    basvuru_izi      VARCHAR(64)
+    basvuru_izi      VARCHAR(64),
+    email            VARCHAR(150),                           -- PK-67: veteriner bu e-postayla hesap açınca bağlanır
+    kullanici_id     INT UNIQUE REFERENCES kullanici(id),    -- PK-67: veterinerin kendi hesabı
+    musait           BOOLEAN     NOT NULL DEFAULT TRUE       -- PK-67: veteriner "şu an müsait değilim" diyebilir
 );
 
 -- PK-52: Hasta/yaralı hayvan için yardım çağrısı

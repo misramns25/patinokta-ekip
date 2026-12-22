@@ -331,6 +331,7 @@ Jira proje anahtarı: **PK** · Sprint süresi: 2 hafta
 | PK-64 | Telefona yüklenebilir site (PWA) ve yeni çağrı bildirimi | Ortak (frontend) |
 | PK-65 | QR ile gelen kişi bildirimden sonra ana sayfaya yönlendirilir ve karşılanır | Ortak (frontend) |
 | PK-66 | GitHub Actions: her gönderimde testler, siteyi uyanık tutma | Ortak (DevOps) |
+| PK-67 | Gönüllü veteriner hesabı: başvuru ve giriş, kendisine gelen çağrılar, teslim aldım, profil ve müsaitlik | Ortak (backend + frontend + veritabanı) |
 
 PK-32 ve PK-33 iptal edildi: bölge istatistikleri PK-36 ile belediye paneline eklendi.
 

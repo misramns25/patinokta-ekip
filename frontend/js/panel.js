@@ -409,11 +409,11 @@ async function veterinerleriYukle() {
     panelVetler = await yetkiliApi("/api/panel/veterinerler");
     $("vet-liste").innerHTML = panelVetler.length ? panelVetler.map((v) => `
       <tr class="${v.aktif ? "" : "soluk-satir"}">
-        <td><b>${esc(v.ad)}</b><br><small>${esc(v.klinik || "")}</small></td>
+        <td><b>${esc(v.ad)}</b><br><small>${esc(v.klinik || "")}</small><br><small>${v.hesap_bagli ? "🔑 hesabı var" : v.email ? "✉️ " + esc(v.email) + " · hesap açmadı" : "hesap yok"}</small></td>
         <td>${esc(v.telefon || "–")}${v.telefon ? `<br><small>${v.herkese_acik ? "herkese açık" : "yalnızca gönüllüler"}</small>` : ""}<br><small>🐾 ${v.teslim_toplam} teslim</small></td>
         <td>${esc(v.bolge || "–")}</td>
         <td>${v.yirmi_dort_saat ? "7/24" : `${v.acilis}–${v.kapanis}`}</td>
-        <td>${v.basvuru ? "🆕 Başvuru – onay bekliyor" : !v.aktif ? "Listede değil" : v.su_an_acik ? "🟢 Açık" : "Kapalı"}</td>
+        <td>${v.basvuru ? "🆕 Başvuru – onay bekliyor" : !v.aktif ? "Listede değil" : !v.musait ? "⏸️ Müsait değil" : v.su_an_acik ? "🟢 Açık" : "Kapalı"}</td>
         <td><button class="btn kucuk ${v.basvuru ? "" : "ikincil"}" type="button" data-vet-duzenle="${v.id}">${v.basvuru ? "İncele ve onayla" : "Düzenle"}</button></td>
       </tr>`).join("") : '<tr><td colspan="6" class="bos-durum">Henüz veteriner yok. Yukarıdan ekleyin.</td></tr>';
   } catch (e) {
@@ -427,6 +427,7 @@ function vetFormu(v = null) {
   $("vet-ad").value = v?.ad || "";
   $("vet-klinik").value = v?.klinik || "";
   $("vet-telefon").value = v?.telefon || "";
+  $("vet-email").value = v?.email || "";
   $("vet-bolge").value = v?.lokasyon_id ?? "";
   $("vet-adres").value = v?.adres || "";
   $("vet-acilis").value = v?.acilis || "09:00";
@@ -452,6 +453,7 @@ $("vet-kaydet").addEventListener("click", async () => {
     ad: $("vet-ad").value.trim(),
     klinik: $("vet-klinik").value.trim() || null,
     telefon: $("vet-telefon").value.trim() || null,
+    email: $("vet-email").value.trim() || null,
     lokasyon_id: $("vet-bolge").value ? Number($("vet-bolge").value) : null,
     adres: $("vet-adres").value.trim() || null,
     acilis: $("vet-acilis").value || "09:00",

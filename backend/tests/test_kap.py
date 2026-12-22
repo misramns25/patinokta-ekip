@@ -846,3 +846,53 @@ def test_etki_raporu_sponsor_ve_yedek():
     yedek = r.json()
     assert len(yedek["kap"]) == 2 and "sifre_hash" not in yedek["kullanici"][0] and "cihaz_izi" not in yedek["bildirim"][0]
     assert istemci().patch("/api/kap/HB-001/sponsor", json={"sponsor": ""}, headers=b).json()["sponsor"] is None
+
+
+# ---------- PK-67: Gönüllü veterinerin kendi hesabı ----------
+VET_HESAP = {"ad": "Ayhan Arıcı", "email": "ayhan@ornek.com", "sifre": "veteriner-123", "telefon": "0 555 444 44 44",
+             "lokasyon_id": 1, "yirmi_dort_saat": True, "izin": True}
+
+
+def test_veteriner_hesap_acar_onaylanir_profil_gunceller():
+    r = istemci().post("/api/veteriner/hesap", json=VET_HESAP)
+    assert r.status_code == 201 and r.json()["rol"] == "veteriner"
+    v = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    ben = istemci().get("/api/veteriner/ben", headers=v).json()
+    assert not ben["aktif"] and ben["basvuru"] and ben["hesap_bagli"]
+    assert istemci().get("/api/veterinerler").json() == []                # onaylanmadan listede yok
+    b = belediye_basligi()
+    kayit = istemci().get("/api/panel/veterinerler", headers=b).json()[0]
+    onay = {k: kayit[k] for k in ("ad", "klinik", "telefon", "lokasyon_id", "adres", "acilis", "kapanis",
+                                  "yirmi_dort_saat", "herkese_acik", "email")}
+    istemci().put(f"/api/panel/veterinerler/{kayit['id']}", json={**onay, "aktif": True}, headers=b)
+    assert istemci().get("/api/veterinerler").json()[0]["su_an_acik"]
+    # Veteriner "müsait değilim" der: listede kapalı görünür, onayı değiştiremez
+    profil = {"telefon": "0 555 444 44 44", "lokasyon_id": 1, "yirmi_dort_saat": True, "musait": False, "aktif": False}
+    guncel = istemci().put("/api/veteriner/ben", json=profil, headers=v).json()
+    assert guncel["musait"] is False and guncel["aktif"] is True
+    assert istemci().get("/api/veterinerler").json()[0]["su_an_acik"] is False
+    assert istemci().get("/api/veteriner/ben", headers=gonullu_basligi()).status_code == 403
+    assert istemci().post("/api/veteriner/hesap", json=VET_HESAP).status_code == 409
+
+
+def test_belediyenin_ekledigi_veteriner_hesap_acinca_baglanir_ve_cagri_teslim_alir():
+    b = belediye_basligi()
+    vet = istemci().post("/api/panel/veterinerler", json={**VET, "email": "simay@ornek.com", "yirmi_dort_saat": True},
+                         headers=b).json()
+    r = istemci().post("/api/veteriner/hesap", json={"ad": "Simay Yılmaz", "email": "simay@ornek.com", "sifre": "veteriner-123"})
+    assert r.status_code == 201
+    v = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    ben = istemci().get("/api/veteriner/ben", headers=v).json()
+    assert ben["id"] == vet["id"] and ben["aktif"]
+    # Açık çağrı bölgesinde görünür; gönüllü bu veterinere götürür; veteriner teslim alır
+    cid = istemci().post("/api/yardim", json={"aciklama": "Yaralı kedi", "lokasyon_id": 1, "iletisim": "0 555 777 77 77"}).json()["id"]
+    liste = istemci().get("/api/veteriner/cagrilar", headers=v).json()
+    assert liste[0]["id"] == cid and liste[0]["iletisim"] is None
+    g = gonullu_basligi()
+    istemci().post(f"/api/yardim/{cid}/ustlen", json={"veteriner_id": vet["id"]}, headers=g)
+    liste = istemci().get("/api/veteriner/cagrilar", headers=v).json()
+    assert liste[0]["benim"] and liste[0]["iletisim"] == "0 555 777 77 77"
+    assert istemci().post(f"/api/veteriner/cagrilar/{cid}/teslim-aldim", headers=v).json()["durum"] == "tamamlandi"
+    assert istemci().post(f"/api/veteriner/cagrilar/{cid}/teslim-aldim", headers=v).status_code == 409
+    olaylar = istemci().get(f"/api/yardim/{cid}/gecmis", headers=b).json()
+    assert olaylar[-1]["olay"] == "tamamlandi" and olaylar[-1]["kim"] == "Simay Yılmaz"

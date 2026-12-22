@@ -287,6 +287,7 @@ class VeterinerIstek(BaseModel):
     yirmi_dort_saat: bool = False
     aktif: bool = True
     herkese_acik: bool = False   # PK-59: telefon girişsiz ziyaretçilere de görünsün
+    email: EmailStr | None = Field(default=None, description="PK-67: veteriner bu e-postayla hesap açınca kayda bağlanır")
 
 
 class VeterinerKaydi(BaseModel):
@@ -304,6 +305,9 @@ class VeterinerKaydi(BaseModel):
     su_an_acik: bool
     basvuru: bool = False
     herkese_acik: bool = False
+    musait: bool = True
+    hesap_bagli: bool = False       # PK-67: veterinerin kendi hesabı var mı
+    email: str | None = None        # yalnızca belediye ve veterinerin kendisi görür
     teslim_toplam: int = 0          # PK-59: bu veterinere ulaştırılan hayvan sayısı
     teslim_30g: int = 0
     son_teslim: datetime | None = None   # PK-57: kendi başvurdu, henüz onaylanmadı
@@ -436,3 +440,31 @@ class Etki(BaseModel):
     bagis_veteriner_tl: int
     bolgeler: list[EtkiBolge]
     sponsorlar: list[Sponsor]
+
+
+# PK-67: Veterinerin kendi hesabı
+class VeterinerHesapIstek(BaseModel):
+    ad: str = Field(min_length=2, max_length=100)
+    email: EmailStr
+    sifre: str = Field(min_length=8, max_length=128)
+    telefon: str | None = Field(default=None, max_length=25, pattern=r"^[0-9 +()\-]{7,25}$")
+    klinik: str | None = Field(default=None, max_length=120)
+    lokasyon_id: int | None = None
+    adres: str | None = Field(default=None, max_length=200)
+    acilis: str = Field(default="09:00", pattern=SAAT_DESENI)
+    kapanis: str = Field(default="18:00", pattern=SAAT_DESENI)
+    yirmi_dort_saat: bool = False
+    herkese_acik: bool = False
+    izin: bool = False
+
+
+class VeterinerProfil(BaseModel):
+    klinik: str | None = Field(default=None, max_length=120)
+    telefon: str = Field(max_length=25, pattern=r"^[0-9 +()\-]{7,25}$")
+    lokasyon_id: int | None = None
+    adres: str | None = Field(default=None, max_length=200)
+    acilis: str = Field(default="09:00", pattern=SAAT_DESENI)
+    kapanis: str = Field(default="18:00", pattern=SAAT_DESENI)
+    yirmi_dort_saat: bool = False
+    herkese_acik: bool = False
+    musait: bool = True
