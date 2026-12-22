@@ -1,6 +1,6 @@
 // PK-64: PatiKap service worker
 // Sayfalar ve API için önce ağ, ağ yoksa son kaydedilen hâl. Statik dosyalar için önce önbellek.
-const SURUM = "patikap-v65";
+const SURUM = "patikap-v68";
 const KABUK = ["/", "/harita", "/veteriner", "/gonullu", "/etki", "/static/img/ikon-192.png"];
 
 self.addEventListener("install", (olay) => {

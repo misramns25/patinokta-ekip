@@ -896,3 +896,15 @@ def test_belediyenin_ekledigi_veteriner_hesap_acinca_baglanir_ve_cagri_teslim_al
     assert istemci().post(f"/api/veteriner/cagrilar/{cid}/teslim-aldim", headers=v).status_code == 409
     olaylar = istemci().get(f"/api/yardim/{cid}/gecmis", headers=b).json()
     assert olaylar[-1]["olay"] == "tamamlandi" and olaylar[-1]["kim"] == "Simay Yılmaz"
+
+
+def test_veteriner_silinir_gecmis_kalir():
+    c, h = istemci(), belediye_basligi()
+    vet = c.post("/api/panel/veterinerler", json={**VET, "telefon": "05550009988", "email": None}, headers=h).json()
+    cagri = c.post("/api/yardim", json={"aciklama": "Ayağı yaralı kedi", "aciliyet": "normal", "lokasyon_id": 1}).json()
+    assert c.delete(f"/api/panel/veterinerler/{vet['id']}").status_code == 401
+    assert c.delete(f"/api/panel/veterinerler/{vet['id']}", headers=gonullu_basligi()).status_code == 403
+    assert c.delete(f"/api/panel/veterinerler/{vet['id']}", headers=h).status_code == 200
+    assert all(v["id"] != vet["id"] for v in c.get("/api/panel/veterinerler", headers=h).json())
+    assert c.get(f"/api/yardim/{cagri['id']}/durum").status_code == 200
+    assert c.delete(f"/api/panel/veterinerler/{vet['id']}", headers=h).status_code == 404

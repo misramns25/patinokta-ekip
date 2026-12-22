@@ -414,7 +414,8 @@ async function veterinerleriYukle() {
         <td>${esc(v.bolge || "–")}</td>
         <td>${v.yirmi_dort_saat ? "7/24" : `${v.acilis}–${v.kapanis}`}</td>
         <td>${v.basvuru ? "🆕 Başvuru – onay bekliyor" : !v.aktif ? "Listede değil" : !v.musait ? "⏸️ Müsait değil" : v.su_an_acik ? "🟢 Açık" : "Kapalı"}</td>
-        <td><button class="btn kucuk ${v.basvuru ? "" : "ikincil"}" type="button" data-vet-duzenle="${v.id}">${v.basvuru ? "İncele ve onayla" : "Düzenle"}</button></td>
+        <td><button class="btn kucuk ${v.basvuru ? "" : "ikincil"}" type="button" data-vet-duzenle="${v.id}">${v.basvuru ? "İncele ve onayla" : "Düzenle"}</button>
+          <button class="btn kucuk tehlike" type="button" data-vet-sil="${v.id}">${v.basvuru ? "Reddet" : "Sil"}</button></td>
       </tr>`).join("") : '<tr><td colspan="6" class="bos-durum">Henüz veteriner yok. Yukarıdan ekleyin.</td></tr>';
   } catch (e) {
     $("vet-mesaj").textContent = e.message;
@@ -440,7 +441,23 @@ function vetFormu(v = null) {
   $("vet-vazgec").classList.toggle("gizli", !v);
 }
 
-$("vet-liste").addEventListener("click", (olay) => {
+$("vet-liste").addEventListener("click", async (olay) => {
+  const sil = olay.target.closest("button[data-vet-sil]");
+  if (sil) {
+    const v = panelVetler.find((x) => x.id === Number(sil.dataset.vetSil));
+    if (!v || !confirm(`${v.ad} listeden tamamen silinsin mi? Bu geri alınamaz.`)) return;
+    try {
+      const sonuc = await yetkiliApi(`/api/panel/veterinerler/${v.id}`, { method: "DELETE" });
+      $("vet-mesaj").textContent = sonuc.mesaj;
+      $("vet-mesaj").className = "mesaj tamam";
+      if (vetDuzenlenen === v.id) vetFormu();
+      veterinerleriYukle();
+    } catch (e) {
+      $("vet-mesaj").textContent = e.message;
+      $("vet-mesaj").className = "mesaj hata";
+    }
+    return;
+  }
   const b = olay.target.closest("button[data-vet-duzenle]");
   if (!b) return;
   vetFormu(panelVetler.find((v) => v.id === Number(b.dataset.vetDuzenle)));

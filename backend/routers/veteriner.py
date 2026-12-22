@@ -190,6 +190,26 @@ def veteriner_guncelle(vet_id: int, istek: VeterinerIstek, db: Session = Depends
     return _vet_kaydi(db, vet, True, ozel=True)
 
 
+@router.delete("/panel/veterinerler/{vet_id}", summary="Veteriner kaydını sil (belediye)",
+               dependencies=[Depends(belediye_gerekli)], tags=["belediye paneli"])
+def veteriner_sil(vet_id: int, db: Session = Depends(get_db)):
+    """Veteriner listeden tamamen çıkar. Geçmiş yardım çağrıları silinmez; yalnızca o veterinerle
+    bağları kaldırılır. Veterinerin bağlı hesabı varsa gönüllü hesabına döner (veteriner sayfasına giremez)."""
+    vet = db.get(Veteriner, vet_id)
+    if vet is None:
+        raise HTTPException(status_code=404, detail="Veteriner bulunamadı")
+    ad = vet.ad
+    db.execute(update(YardimCagrisi).where(YardimCagrisi.veteriner_id == vet_id).values(veteriner_id=None))
+    db.execute(update(YardimOlay).where(YardimOlay.veteriner_id == vet_id).values(veteriner_id=None))
+    if vet.kullanici_id is not None:
+        hesap = db.get(Kullanici, vet.kullanici_id)
+        if hesap is not None and hesap.rol == "veteriner":
+            hesap.rol = "gonullu"
+    db.delete(vet)
+    db.commit()
+    return {"mesaj": f"{ad} silindi."}
+
+
 # ---------- Yardım çağrıları ----------
 # PK-58: Çakışma kuralları
 # - Aynı hayvan için açık bir çağrı varsa yeni çağrı açılmaz: son 6 saatte açılmış, 150 m içindeki

@@ -81,6 +81,8 @@ input[readonly] { background: #F2EBE2; color: var(--soluk); }
 }
 .btn:disabled { opacity: .5; cursor: default; }
 .btn.kucuk { padding: 5px 10px; font-size: 13px; }
+.btn.tehlike { background: #fff; color: #b3261e; border: 1px solid #e3b3ae; margin-left: 4px; }
+.btn.tehlike:hover { background: #fdecea; }
 .btn.ikincil { background: #DDF2EF; color: var(--vurgu); }
 .btn.kahve { background: var(--kahve); }
 
